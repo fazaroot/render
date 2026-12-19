@@ -1,4 +1,4 @@
-//! TEST25D Presenter (Rust port) - 2.5D proof-of-look for Faza Clips.
+//! TEST25D v3 Presenter (Rust, polished room) - 2.5D proof-of-look for Faza Clips.
 //! Flat 2D hooded stickman cutout inside a real 3D control-room set.
 //! Zero dependencies: own software rasterizer, PPM frames -> ffmpeg MP4.
 //! Public-repo safe: no tokens/secrets.
@@ -66,8 +66,13 @@ impl FB {
             xs.sort_by(|a, b| a.partial_cmp(b).unwrap());
             for pair in xs.chunks(2) {
                 if pair.len() == 2 {
-                    for x in pair[0].ceil() as i32..=pair[1].floor() as i32 {
-                        self.set(x, y, c);
+                    if y >= 0 && (y as usize) < self.h {
+                        let xa = (pair[0].ceil() as i32).max(0);
+                        let xb = (pair[1].floor() as i32).min(self.w as i32 - 1);
+                        if xb >= xa {
+                            let row = y as usize * self.w;
+                            for x in xa..=xb { self.px[row + x as usize] = c; }
+                        }
                     }
                 }
             }
@@ -77,13 +82,17 @@ impl FB {
         self.ellipse(cx, cy, r, r, c);
     }
     fn ellipse(&mut self, cx: f64, cy: f64, rx: f64, ry: f64, c: Col) {
-        let (x0, x1) = ((cx - rx).floor() as i32, (cx + rx).ceil() as i32);
+        if rx <= 0.0 || ry <= 0.0 { return; }
         let (y0, y1) = ((cy - ry).floor() as i32, (cy + ry).ceil() as i32);
         for y in y0..=y1 {
-            for x in x0..=x1 {
-                let dx = (x as f64 + 0.5 - cx) / rx;
-                let dy = (y as f64 + 0.5 - cy) / ry;
-                if dx * dx + dy * dy <= 1.0 { self.set(x, y, c); }
+            if y < 0 || y as usize >= self.h { continue; }
+            let dy = (y as f64 + 0.5 - cy) / ry;
+            if dy.abs() >= 1.0 { continue; }
+            let half = rx * (1.0 - dy * dy).sqrt();
+            let (xa, xb) = (((cx - half).ceil() as i32).max(0), ((cx + half).floor() as i32).min(self.w as i32 - 1));
+            if xb >= xa {
+                let row = y as usize * self.w;
+                for x in xa..=xb { self.px[row + x as usize] = c; }
             }
         }
     }
@@ -95,12 +104,13 @@ impl FB {
         }
     }
     fn line(&mut self, p0: (f64, f64), p1: (f64, f64), wdt: f64, c: Col) {
-        let d = ((p1.0 - p0.0).powi(2) + (p1.1 - p0.1).powi(2)).sqrt();
-        let steps = (d * 2.0).ceil() as i32 + 1;
-        for i in 0..=steps {
-            let s = i as f64 / steps as f64;
-            self.disc(p0.0 + (p1.0 - p0.0) * s, p0.1 + (p1.1 - p0.1) * s, wdt / 2.0, c);
-        }
+        let (dx, dy) = (p1.0 - p0.0, p1.1 - p0.1);
+        let d = (dx * dx + dy * dy).sqrt().max(0.001);
+        let (nx, ny) = (-dy / d * wdt / 2.0, dx / d * wdt / 2.0);
+        self.fill_poly(&[(p0.0 + nx, p0.1 + ny), (p1.0 + nx, p1.1 + ny),
+                         (p1.0 - nx, p1.1 - ny), (p0.0 - nx, p0.1 - ny)], c);
+        self.disc(p0.0, p0.1, wdt / 2.0, c);
+        self.disc(p1.0, p1.1, wdt / 2.0, c);
     }
     fn poly_outline(&mut self, pts: &[(f64, f64)], wdt: f64, c: Col) {
         for i in 0..pts.len() {
@@ -168,14 +178,15 @@ struct Scene { items: Vec<Item>, cam: Cam, shield_c: V3, pulse: f64,
 
 fn build_scene(t: f64) -> Scene {
     let snap = smooth(1.5, 1.9, t);
-    let dist = 11.5 - 4.0 * snap - 0.9 * smooth(1.9, DUR, t);
-    let ang = (-16.0 + 6.0 * snap + 22.0 * smooth(1.9, DUR, t)).to_radians();
-    let pos = [dist * ang.sin(), 3.1 - 0.7 * snap, dist * ang.cos()];
-    let fwd = norm(sub([0.15, 1.7, 0.0], pos));
+    let dist = 8.9 - 2.9 * snap - 0.6 * smooth(1.9, DUR, t);
+    let ang = (-15.0 + 5.0 * snap + 20.0 * smooth(1.9, DUR, t)).to_radians();
+    let pos = [dist * ang.sin(), 3.35 - 0.45 * snap, dist * ang.cos()];
+    let fwd = norm(sub([0.1, 2.4, 0.0], pos));
     let right = norm(cross(fwd, [0.0, 1.0, 0.0]));
     let up = cross(right, fwd);
     let cam = Cam { pos, right, up, fwd };
     let light = norm([-0.45, 0.8, 0.65]);
+    let shield_home: V3 = [1.75, 2.35, -0.2];
     let mut items: Vec<Item> = Vec::new();
 
     let mut add_mesh = |items: &mut Vec<Item>, verts: &[V3], faces: &[[usize; 3]],
@@ -183,10 +194,22 @@ fn build_scene(t: f64) -> Scene {
         let proj: Vec<((f64, f64), f64)> = verts.iter().map(|v| cam.project(*v)).collect();
         for f in faces {
             let n = norm(cross(sub(verts[f[1]], verts[f[0]]), sub(verts[f[2]], verts[f[0]])));
-            let mut shade = 0.42 + 0.68 * dot(n, light).clamp(0.0, 1.0);
-            shade = shade * (1.0 - emissive) + emissive * 1.05;
-            let c = [0, 1, 2].map(|k| (col[k] as f64 * shade).min(255.0) as u8);
+            let mut shade = 0.5 + 0.62 * dot(n, light).clamp(0.0, 1.0);
+            shade = shade * (1.0 - emissive) + emissive * 1.08;
             let depth = (proj[f[0]].1 + proj[f[1]].1 + proj[f[2]].1) / 3.0;
+            // warm key tint + depth fog + red shield spill
+            let warm = [1.06, 0.99, 0.9];
+            let fog = ((depth - 7.0) / 14.0).clamp(0.0, 0.38);
+            let cen = mul(add(add(verts[f[0]], verts[f[1]]), verts[f[2]]), 1.0 / 3.0);
+            let sd = dot(sub(cen, shield_home), sub(cen, shield_home)).sqrt();
+            let red = (1.0 - sd / 4.2).clamp(0.0, 1.0).powi(2) * 0.55;
+            let bg = [13.0, 19.0, 40.0];
+            let c = [0, 1, 2].map(|k| {
+                let mut v = col[k] as f64 * shade * warm[k];
+                v = v * (1.0 - fog) + bg[k] * fog;
+                if k == 0 { v += 120.0 * red; } else if k == 1 { v += 18.0 * red; }
+                v.min(255.0) as u8
+            });
             items.push(Item::Tri { depth, pts: f.iter().map(|i| proj[*i].0).collect(), col: c });
         }
         for (a, b) in edges {
@@ -202,54 +225,243 @@ fn build_scene(t: f64) -> Scene {
         }};
     }
 
-    // floor tiles
-    for gx in -6..6 {
-        for gz in -5..6 {
+    // ---- floor ----
+    for gx in -7..7 {
+        for gz in -6..8 {
             let corners = [[gx as f64, 0.0, gz as f64], [gx as f64 + 1.0, 0.0, gz as f64],
                            [gx as f64 + 1.0, 0.0, gz as f64 + 1.0], [gx as f64, 0.0, gz as f64 + 1.0]];
             let proj: Vec<_> = corners.iter().map(|c| cam.project(*c)).collect();
-            let col = if (gx + gz) % 2 == 0 { [22, 34, 58] } else { [16, 26, 46] };
-            items.push(Item::Tri { depth: proj.iter().map(|p| p.1).sum::<f64>() / 4.0,
+            let col = if (gx + gz) % 2 == 0 { [38, 54, 86] } else { [28, 42, 72] };
+            items.push(Item::Tri { depth: 1000.0 - gz as f64,
                                    pts: proj.iter().map(|p| p.0).collect(), col });
         }
     }
-    add_box!([0.0, 3.2, -5.2], [15.0, 6.4, 0.4], [18, 28, 52], 0.0, 0.0, 5.0);
-    add_box!([-6.4, 3.2, -1.0], [0.4, 6.4, 9.0], [15, 24, 46], 0.0, 0.0, 5.0);
-    add_box!([6.4, 3.2, -1.0], [0.4, 6.4, 9.0], [15, 24, 46], 0.0, 0.0, 5.0);
-    let monitors = [(-3.6, 3.4, 2.4, 1.5), (0.1, 3.9, 3.0, 1.8), (3.8, 3.4, 2.4, 1.5),
-                    (-3.6, 1.5, 2.0, 1.1), (3.8, 1.5, 2.0, 1.1)];
-    for (mx, my, mw, mh) in monitors {
-        add_box!([mx, my, -4.75], [mw, mh, 0.35], [30, 42, 70], 0.0, 0.0, 7.0);
-        add_box!([mx, my, -4.52], [mw - 0.22, mh - 0.22, 0.06], [16, 70, 105], 0.55, 0.0, 4.0);
+    // center aisle carpet + glowing guide strips (flat quads, drawn over floor)
+    for seg in 0..12 {
+        let (z0, z1) = (-4.6 + seg as f64 * 0.82, -3.78 + seg as f64 * 0.82);
+        let quad = |items: &mut Vec<Item>, x0: f64, x1: f64, y: f64, col: Col, depth: f64| {
+            let corners = [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]];
+            let proj: Vec<_> = corners.iter().map(|c| cam.project(*c)).collect();
+            items.push(Item::Tri { depth, pts: proj.iter().map(|p| p.0).collect(), col });
+        };
+        quad(&mut items, -1.6, 1.8, 0.02, if seg % 2 == 0 { [52, 42, 98] } else { [46, 38, 88] }, 900.0 - seg as f64);
+        quad(&mut items, -1.62, -1.5, 0.04, [45, 205, 235], 890.0 - seg as f64);
+        quad(&mut items, 1.7, 1.82, 0.04, [45, 205, 235], 890.0 - seg as f64);
+    }
+    // floor cable runs
+    add_box!([-3.4, 0.05, -1.2], [0.28, 0.09, 5.6], [14, 16, 26], 0.0, 0.12, 3.0);
+    add_box!([3.6, 0.05, -0.8], [0.28, 0.09, 5.2], [14, 16, 26], 0.0, -0.1, 3.0);
+    add_box!([-3.4, 0.11, -1.2], [0.1, 0.04, 5.6], [220, 160, 40], 0.35, 0.12, 2.0);
+
+    // ---- room shell: tall walls + ceiling ----
+    add_box!([0.0, 4.6, -5.4], [16.0, 9.2, 0.4], [34, 48, 80], 0.0, 0.0, 5.0);
+    add_box!([-6.8, 4.6, -0.6], [0.4, 9.2, 11.0], [28, 40, 70], 0.0, 0.0, 5.0);
+    add_box!([6.8, 4.6, -0.6], [0.4, 9.2, 11.0], [28, 40, 70], 0.0, 0.0, 5.0);
+    add_box!([0.0, 9.0, -0.6], [16.0, 0.4, 11.5], [17, 25, 48], 0.0, 0.0, 5.0);
+    // ceiling beams + light panels
+    for bz in [-4.2, -2.2, -0.2, 1.8, 3.8] {
+        add_box!([0.0, 8.55, bz], [13.6, 0.5, 0.45], [30, 40, 68], 0.0, 0.0, 5.0);
+    }
+    for px in [-3.6, 0.0, 3.6] {
+        for pz in [-3.2, -0.2, 2.8] {
+            add_box!([px, 8.72, pz], [2.5, 0.14, 1.3], [255, 236, 190], 0.95, 0.0, 4.0);
+        }
+    }
+    // wall panel seams + horizontal trim (back wall)
+    for sx in [-6.0, -4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5, 6.0] {
+        add_box!([sx, 4.6, -5.16], [0.09, 9.0, 0.06], [16, 24, 46], 0.0, 0.0, 2.0);
+    }
+    for ty in [1.1, 6.9, 8.1] {
+        add_box!([0.0, ty, -5.16], [13.4, 0.16, 0.06], [52, 70, 110], 0.15, 0.0, 2.0);
+    }
+    // side wall seams
+    for sz in [-4.0, -2.0, 0.0, 2.0, 4.0] {
+        add_box!([-6.56, 4.6, sz], [0.06, 9.0, 0.09], [14, 22, 42], 0.0, 0.0, 2.0);
+        add_box!([6.56, 4.6, sz], [0.06, 9.0, 0.09], [14, 22, 42], 0.0, 0.0, 2.0);
+    }
+    // pipes along back + side walls with elbows and valve wheels (boxes)
+    for (py, pc) in [(7.55, [86, 100, 130]), (7.25, [64, 140, 160])] {
+        add_box!([0.0, py, -5.0], [13.2, 0.2, 0.2], pc, 0.05, 0.0, 4.0);
+        add_box!([-6.45, py, -0.6], [0.2, 0.2, 9.4], pc, 0.05, 0.0, 4.0);
+        add_box!([6.45, py, -0.6], [0.2, 0.2, 9.4], pc, 0.05, 0.0, 4.0);
+    }
+    for vx in [-5.2, 5.2] {
+        add_box!([vx, 6.6, -5.0], [0.2, 1.5, 0.2], [86, 100, 130], 0.05, 0.0, 4.0);
+        add_box!([vx, 6.15, -4.88], [0.55, 0.55, 0.12], [205, 60, 50], 0.25, 0.0, 5.0);
+        add_box!([vx, 6.15, -4.8], [0.16, 0.16, 0.1], [240, 220, 200], 0.4, 0.0, 3.0);
+    }
+    // vents high on back wall
+    for vx in [-4.6, 4.6] {
+        add_box!([vx, 8.45, -5.12], [1.7, 0.75, 0.12], [18, 26, 48], 0.0, 0.0, 5.0);
+        for s in 0..4 {
+            add_box!([vx, 8.22 + s as f64 * 0.16, -5.04], [1.45, 0.07, 0.05], [70, 92, 130], 0.2, 0.0, 2.0);
+        }
+    }
+    // warning stripe band along back wall base
+    for i in 0..22 {
+        let col = if i % 2 == 0 { [235, 180, 40] } else { [18, 20, 30] };
+        add_box!([-6.3 + i as f64 * 0.6, 0.42, -5.14], [0.6, 0.5, 0.07], col, 0.12, 0.0, 2.0);
+    }
+
+    // ---- big back screen with abstract data ----
+    add_box!([0.1, 5.15, -5.05], [5.6, 2.7, 0.3], [28, 40, 68], 0.0, 0.0, 8.0);
+    add_box!([0.1, 5.15, -4.86], [5.25, 2.35, 0.07], [14, 62, 96], 0.6, 0.0, 4.0);
+    // bar chart
+    for k in 0..9 {
+        let bh = 0.35 + 0.16 * ((k * 37) % 7) as f64 + 0.1 * (t * 2.0 + k as f64).sin().abs();
+        let col = if k == 7 { [255, 90, 80] } else { [60, 210, 235] };
+        add_box!([-2.05 + k as f64 * 0.42, 4.28 + bh / 2.0, -4.68], [0.32, bh, 0.06], col, 0.95, 0.0, 2.0);
+    }
+    // stepped graph line + dots
+    for k in 0..12 {
+        let gy = 5.55 + 0.3 * (k as f64 * 0.75 + t * 1.5).sin() + k as f64 * 0.045;
+        add_box!([0.15 + k as f64 * 0.2, gy, -4.68], [0.24, 0.12, 0.06], [120, 255, 170], 1.0, 0.0, 2.0);
+    }
+    // data rows right side of screen
+    for r in 0..4 {
+        let bw = 1.1 - r as f64 * 0.18;
+        add_box!([1.95 - bw / 2.0 + 0.55, 4.55 + r as f64 * 0.34, -4.68], [bw, 0.15, 0.06], [80, 200, 240], 0.9, 0.0, 2.0);
+    }
+    add_box!([0.1, 6.32, -4.8], [4.9, 0.14, 0.05], [255, 190, 80], 0.9, 0.0, 2.0);
+
+    // ---- side windows into server room (racks behind glass) ----
+    for wx in [-4.7, 4.9] {
+        add_box!([wx, 4.1, -5.08], [2.3, 3.1, 0.22], [34, 46, 76], 0.0, 0.0, 8.0);
+        add_box!([wx, 4.1, -4.94], [2.0, 2.8, 0.06], [20, 52, 84], 0.45, 0.0, 4.0);
+        for r in 0..3 {
+            let rx = wx - 0.62 + r as f64 * 0.62;
+            add_box!([rx, 4.0, -4.9], [0.5, 2.45, 0.05], [16, 24, 44], 0.1, 0.0, 3.0);
+            for s in 0..7 {
+                let on = if ((t * 3.0) as i32 + r * 3 + s) % 4 != 0 { 1.0 } else { 0.2 };
+                let col = if (r + s) % 5 == 0 { [255, 180, 70] } else { [70, 235, 150] };
+                add_box!([rx - 0.13, 3.0 + s as f64 * 0.3, -4.86], [0.1, 0.07, 0.04], col, on, 0.0, 1.5);
+                add_box!([rx + 0.1, 3.0 + s as f64 * 0.3, -4.86], [0.2, 0.05, 0.04], [50, 130, 190], 0.55, 0.0, 1.5);
+            }
+        }
+        // glass reflection streak
+        add_box!([wx - 0.45, 4.75, -4.84], [0.34, 1.7, 0.03], [170, 220, 245], 0.5, 0.0, 2.0);
+    }
+    // lower side monitors
+    for (mx, my) in [(-4.7, 1.95), (4.9, 1.95)] {
+        add_box!([mx, my, -4.95], [2.1, 1.15, 0.3], [30, 42, 70], 0.0, 0.0, 7.0);
+        add_box!([mx, my, -4.77], [1.85, 0.92, 0.06], [16, 70, 105], 0.55, 0.0, 4.0);
         for k in 0..3 {
-            let bw = (mw - 0.5) * (0.35 + 0.2 * ((k * 7 + (mx * 10.0) as i32).rem_euclid(3)) as f64);
-            add_box!([mx - mw / 2.0 + 0.3 + bw / 2.0, my + mh / 2.0 - 0.35 - k as f64 * (mh - 0.5) / 3.0, -4.46],
-                     [bw, 0.13, 0.04], [50, 200, 235], 0.9, 0.0, 2.0);
+            let bw = 1.4 - k as f64 * 0.32;
+            add_box!([mx - 0.8 + bw / 2.0, my + 0.28 - k as f64 * 0.27, -4.72], [bw, 0.12, 0.04], [50, 200, 235], 0.9, 0.0, 2.0);
         }
     }
-    for sx in [-5.3, 5.3] {
-        add_box!([sx, 1.7, -3.4], [1.3, 3.4, 0.9], [26, 34, 56], 0.0, 0.0, 7.0);
-        for r in 0..6 {
-            let on = if ((t * 2.0) as i32 + r) % 3 != 0 { 0.95 } else { 0.25 };
-            add_box!([sx - 0.35, 0.55 + r as f64 * 0.48, -2.92], [0.16, 0.1, 0.05], [60, 230, 140], on, 0.0, 2.0);
-            add_box!([sx + 0.1, 0.55 + r as f64 * 0.48, -2.92], [0.55, 0.07, 0.05], [40, 120, 180], 0.5, 0.0, 2.0);
-        }
+    // wall clock
+    add_box!([-6.15, 6.3, -5.1], [0.85, 0.85, 0.14], [238, 240, 244], 0.55, 0.0, 6.0);
+    add_box!([-6.15, 6.48, -5.0], [0.09, 0.4, 0.05], [20, 22, 34], 0.0, 0.0, 2.0);
+    add_box!([-5.98, 6.3, -5.0], [0.34, 0.09, 0.05], [20, 22, 34], 0.0, 0.0, 2.0);
+
+    // ---- consoles (angled segments, buttons, small screens) ----
+    macro_rules! console {
+        ($cx:expr, $cz:expr, $ry:expr) => {{
+            for seg in -1..=1 {
+                let a = $ry + seg as f64 * 0.42;
+                let off = rot_y([seg as f64 * 1.55, 0.0, 0.0], $ry);
+                let c = [$cx + off[0], 0.52, $cz + off[2]];
+                add_box!(c, [1.6, 1.05, 0.95], [40, 56, 88], 0.0, a, 7.0);
+                let top = [c[0], 1.1, c[2]];
+                add_box!(top, [1.5, 0.12, 0.85], [24, 96, 130], 0.5, a, 4.0);
+                // glowing button grid on top
+                for bx in 0..4 {
+                    for bz in 0..2 {
+                        let lo = rot_y([-0.52 + bx as f64 * 0.35, 0.0, -0.18 + bz as f64 * 0.36], a);
+                        let on = if ((t * 2.5) as i32 + bx + bz * 3 + seg) % 4 != 0 { 0.95 } else { 0.3 };
+                        let col = if (bx + bz) % 4 == 0 { [255, 120, 90] } else { [90, 230, 200] };
+                        add_box!([c[0] + lo[0], 1.19, c[2] + lo[2]], [0.2, 0.05, 0.2], col, on, a, 2.0);
+                    }
+                }
+                // small upright screen at back of desk
+                let so = rot_y([0.0, 0.0, -0.42], a);
+                add_box!([c[0] + so[0], 1.55, c[2] + so[2]], [1.05, 0.72, 0.09], [26, 38, 64], 0.0, a, 5.0);
+                let fo = rot_y([0.0, 0.0, -0.36], a);
+                add_box!([c[0] + fo[0], 1.55, c[2] + fo[2]], [0.88, 0.55, 0.04], [20, 110, 150], 0.75, a, 3.0);
+            }
+        }};
     }
-    add_box!([-2.9, 0.55, 0.9], [2.6, 1.1, 1.0], [34, 48, 78], 0.0, 0.25, 7.0);
-    add_box!([-2.9, 1.16, 0.9], [2.3, 0.1, 0.8], [20, 90, 125], 0.5, 0.25, 4.0);
-    add_box!([3.1, 0.55, 0.7], [2.4, 1.1, 1.0], [34, 48, 78], 0.0, -0.25, 7.0);
-    add_box!([3.1, 1.16, 0.7], [2.1, 0.1, 0.8], [20, 90, 125], 0.5, -0.25, 4.0);
+    console!(-3.3, 0.4, 0.38);
+    console!(3.6, 0.2, -0.38);
+
+    // ---- office chairs ----
+    macro_rules! chair {
+        ($cx:expr, $cz:expr, $ry:expr, $col:expr) => {{
+            let seat = [$cx, 0.78, $cz];
+            add_box!(seat, [0.95, 0.16, 0.9], $col, 0.0, $ry, 6.0);
+            let bo = rot_y([0.0, 0.0, -0.48], $ry);
+            add_box!([$cx + bo[0], 1.45, $cz + bo[2]], [0.9, 1.25, 0.16], $col, 0.0, $ry, 6.0);
+            add_box!([$cx, 0.4, $cz], [0.14, 0.65, 0.14], [70, 80, 104], 0.1, $ry, 4.0);
+            for k in 0..4 {
+                let a = $ry + k as f64 * std::f64::consts::FRAC_PI_2 + 0.4;
+                let fo = rot_y([0.42, 0.0, 0.0], a);
+                add_box!([$cx + fo[0], 0.09, $cz + fo[2]], [0.85, 0.09, 0.16], [50, 60, 84], 0.0, a, 4.0);
+                let wo = rot_y([0.8, 0.0, 0.0], a);
+                add_box!([$cx + wo[0], 0.08, $cz + wo[2]], [0.17, 0.17, 0.17], [22, 26, 40], 0.0, a, 3.0);
+            }
+            for sgn in [-1.0, 1.0] {
+                let ao = rot_y([0.55 * sgn, 0.0, 0.05], $ry);
+                add_box!([$cx + ao[0], 1.12, $cz + ao[2]], [0.13, 0.09, 0.75], [34, 42, 66], 0.0, $ry, 4.0);
+            }
+        }};
+    }
+    chair!(-3.15, 1.75, 0.5, [150, 52, 64]);
+    chair!(3.45, 1.55, -0.55, [44, 96, 140]);
+    chair!(-4.9, -1.6, 1.15, [44, 96, 140]);
+
+    // ---- status light tower + fire extinguisher ----
+    add_box!([5.9, 1.5, -3.6], [0.16, 3.0, 0.16], [60, 70, 96], 0.1, 0.0, 4.0);
+    add_box!([5.9, 0.12, -3.6], [0.7, 0.24, 0.7], [40, 50, 76], 0.0, 0.0, 5.0);
+    let blink = if (t * 2.2).sin() > 0.0 { 1.0 } else { 0.35 };
+    add_box!([5.9, 3.42, -3.6], [0.42, 0.42, 0.42], [255, 60, 55], blink, 0.0, 5.0);
+    add_box!([5.9, 2.98, -3.6], [0.42, 0.42, 0.42], [255, 185, 60], 0.55, 0.0, 5.0);
+    add_box!([5.9, 2.54, -3.6], [0.42, 0.42, 0.42], [70, 230, 140], 0.8, 0.0, 5.0);
+    // extinguisher by left wall
+    add_box!([-6.05, 0.55, -2.6], [0.42, 1.1, 0.42], [215, 42, 38], 0.2, 0.0, 6.0);
+    add_box!([-6.05, 1.22, -2.6], [0.16, 0.24, 0.16], [40, 44, 60], 0.0, 0.0, 4.0);
+    add_box!([-5.88, 1.32, -2.6], [0.34, 0.09, 0.09], [30, 34, 50], 0.0, 0.3, 3.0);
+    add_box!([-6.05, 0.62, -2.36], [0.3, 0.42, 0.05], [245, 245, 240], 0.5, 0.0, 3.0);
+
+    // ---- hanging lamps + cables ----
     let mut lamp_pts = Vec::new();
-    for lx in [-2.6, 0.2, 2.8] {
-        add_box!([lx, 5.6, -1.6], [0.07, 1.6, 0.07], [20, 24, 40], 0.0, 0.0, 3.0);
-        add_box!([lx, 4.72, -1.6], [0.85, 0.28, 0.85], [240, 180, 60], 0.0, 0.0, 7.0);
-        add_box!([lx, 4.5, -1.6], [0.4, 0.18, 0.4], [255, 230, 160], 1.0, 0.0, 3.0);
-        lamp_pts.push([lx, 4.45, -1.6]);
+    for lx in [-2.8, 0.1, 2.9] {
+        add_box!([lx, 7.6, -1.4], [0.07, 2.4, 0.07], [20, 24, 40], 0.0, 0.0, 3.0);
+        add_box!([lx, 6.32, -1.4], [0.95, 0.3, 0.95], [245, 185, 65], 0.15, 0.0, 7.0);
+        add_box!([lx, 6.08, -1.4], [0.45, 0.2, 0.45], [255, 235, 170], 1.0, 0.0, 3.0);
+        lamp_pts.push([lx, 6.0, -1.4]);
     }
-    for (i, (fx, fy, fz)) in [(-2.2, 3.1, -0.6), (2.5, 3.6, -1.4), (-3.4, 2.2, 0.6)].iter().enumerate() {
+    // foreground hanging cables top corners
+    for (cx0, cz0) in [(-3.9, 2.6), (4.1, 2.4), (-4.6, 1.2)] {
+        for s in 0..5 {
+            let sway = 0.08 * (t * 1.4 + s as f64).sin();
+            add_box!([cx0 + sway * s as f64 * 0.3, 8.4 - s as f64 * 0.55, cz0],
+                     [0.09, 0.6, 0.09], [16, 20, 34], 0.0, 0.0, 3.0);
+        }
+        add_box!([cx0, 5.55, cz0], [0.3, 0.42, 0.3], [235, 170, 50], 0.5, 0.0, 5.0);
+    }
+    // floating data cubes
+    for (i, (fx, fy, fz)) in [(-2.3, 3.6, -0.8), (2.6, 4.1, -1.6), (-3.6, 2.7, 0.4), (3.9, 3.1, 0.8)].iter().enumerate() {
         let bob = 0.16 * (t * 1.7 + i as f64 * 2.1).sin();
         add_box!([*fx, fy + bob, *fz], [0.42, 0.42, 0.42], [40, 170, 210], 0.45, t * 0.7 + i as f64, 5.0);
     }
+
+    // ---- foreground console corners (frame edges, depth) ----
+    for (fx, ry) in [(-3.9, 0.5), (4.1, -0.5)] {
+        add_box!([fx, 0.5, 2.9], [3.2, 1.05, 1.4], [36, 50, 82], 0.0, ry, 8.0);
+        add_box!([fx, 1.1, 2.9], [3.0, 0.14, 1.2], [22, 100, 135], 0.55, ry, 5.0);
+        for bx in 0..5 {
+            let lo = rot_y([-1.05 + bx as f64 * 0.52, 0.0, 0.15], ry);
+            let on = if ((t * 3.0) as i32 + bx) % 3 != 0 { 1.0 } else { 0.3 };
+            add_box!([fx + lo[0], 1.22, 2.9 + lo[2]], [0.3, 0.07, 0.3], [90, 235, 205], on, ry, 2.0);
+        }
+        let so = rot_y([0.4, 0.0, -0.55], ry);
+        add_box!([fx + so[0], 1.9, 2.9 + so[2]], [1.5, 1.0, 0.12], [26, 38, 64], 0.0, ry, 6.0);
+        let fo = rot_y([0.4, 0.0, -0.47], ry);
+        add_box!([fx + fo[0], 1.9, 2.9 + fo[2]], [1.28, 0.8, 0.05], [22, 120, 160], 0.8, ry, 3.0);
+    }
+
+    // ---- shield ----
     let pulse = 1.0 + 0.08 * (t * 5.0).sin() + 0.32 * (-((t - 4.2).powi(2)) / 0.08).exp();
     let sc = [1.75, 2.35 + 0.13 * (t * 1.8).sin(), -0.2];
     let ry = 0.4 * (t * 1.3).sin();
@@ -265,7 +477,7 @@ fn build_scene(t: f64) -> Scene {
     add_box!(ex2, [0.2, 0.2, 0.08], [255, 255, 255], 1.0, ry, 3.0);
 
     let step_back = 0.5 * smooth(4.0, 4.4, t) - 0.35 * smooth(5.6, 6.2, t);
-    let char_pos = [-0.75, 0.0, 0.1 - step_back];
+    let char_pos = [-0.75, 0.0, 0.55 - step_back];
     let (feet, feet_z) = cam.project(char_pos);
     let (head, _) = cam.project(add(char_pos, [0.0, 3.1, 0.0]));
     items.push(Item::Char { depth: feet_z });
@@ -288,6 +500,12 @@ fn draw_presenter(fb: &mut FB, t: f64, feet: (f64, f64), height_px: f64) {
     let hood = [38, 52, 92];
     let body = [24, 120, 132];
     let pants = [40, 44, 66];
+    // warm rim-light halo behind character
+    let halo = p(0.0, 62.0);
+    for i in 0..70 {
+        let a = i as f64 / 70.0 * std::f64::consts::TAU;
+        fb.blend((halo.0 + 30.0 * u * a.cos()) as i32, (halo.1 + 42.0 * u * a.sin()) as i32, [255, 190, 110], 0.35);
+    }
     // contact shadow
     let sw = height_px * 0.34;
     for y in (feet.1 - sw * 0.16) as i32..=(feet.1 + sw * 0.16) as i32 {
@@ -402,13 +620,14 @@ fn render_frame(idx: usize) -> Vec<u8> {
         glow_add(&mut fb, *lx, ly + 135.0 * SS as f64, 200.0 * SS as f64, 195.0 * SS as f64,
                  [52.0, 38.0, 10.0], 0.8);
     }
+    let col_f: Vec<f64> = (0..W * SS).map(|x| ((x as f64 / (W * SS) as f64 - 0.5) * 1.5).powi(2)).collect();
     for y in 0..H * SS {
-        let vy = (y as f64 / (H * SS) as f64 - 0.5) * 1.25;
+        let vy = ((y as f64 / (H * SS) as f64 - 0.5) * 1.25).powi(2);
+        let row = y * W * SS;
         for x in 0..W * SS {
-            let vx = (x as f64 / (W * SS) as f64 - 0.5) * 1.5;
-            let vig = (1.0 - (vx * vx + vy * vy) * 0.55).clamp(0.25, 1.0);
+            let vig = (1.0 - (col_f[x] + vy) * 0.38).clamp(0.4, 1.0);
             if vig < 0.999 {
-                let i = y * W * SS + x;
+                let i = row + x;
                 for k in 0..3 { fb.px[i][k] = (fb.px[i][k] as f64 * vig) as u8; }
             }
         }
@@ -436,6 +655,13 @@ fn main() {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("frames_rust"));
     fs::create_dir_all(&out_dir).unwrap();
+    let only: Option<usize> = std::env::args().nth(2).and_then(|a| a.parse().ok());
+    if let Some(i) = only {
+        let bytes = render_frame(i);
+        fs::write(out_dir.join(format!("f{:04}.ppm", i)), bytes).unwrap();
+        println!("rendered single frame {}", i);
+        return;
+    }
     let nframes = (FPS * DUR) as usize;
     let threads = 4usize;
     let start = std::time::Instant::now();
