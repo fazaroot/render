@@ -319,7 +319,7 @@ def render_frame(frame):
         d.text((W // 2, 118 + i * 86), s, font=font(72), fill=INK, anchor="mm")
     d.rectangle([W // 2 - 210, 268, W // 2 + 210, 282], fill=YELLOW)
     # central object zone (fixed center, slide-in + gentle float, parallax)
-    slide = (1 - ease(lt / 0.10)) * 620 if lt < 0.10 else 0
+    slide = (1 - ease(lt / 0.07)) * 420 if lt < 0.07 else 0
     floaty = math.sin(t * 1.8) * 10
     layer, ld = px_layer(800, 800)
     OBJECTS[scene](ld, t, lt)
@@ -327,16 +327,18 @@ def render_frame(frame):
     # counter for scene 1 (crisp text on paper)
     if scene == 1:
         n = int(lerp(0, 137, ease(clamp(lt * 1.6))))
-        d.text((W // 2, 1296), f"{n} perbaikan", font=font(58), fill=INK, anchor="mm")
+        d.text((W // 2, 1278), f"{n} perbaikan", font=font(58), fill=INK, anchor="mm")
     # plate label under object
     plate = PLATES[scene]
     tw = d.textlength(plate, font=font(46))
     pw = tw + 64
-    d.rounded_rectangle([W // 2 - pw / 2, 1346, W // 2 + pw / 2, 1426], 20,
+    d.rounded_rectangle([W // 2 - pw / 2, 1318, W // 2 + pw / 2, 1394], 20,
                         fill=(255, 255, 255), outline=INK, width=4)
-    d.text((W // 2, 1386), plate, font=font(46), fill=INK, anchor="mm")
+    d.text((W // 2, 1356), plate, font=font(46), fill=INK, anchor="mm")
     # presenter zone (fixed bottom-left)
-    paste_px(img, presenter_layer(t, frame, scene), 56, 1252)
+    pl = presenter_layer(t, frame, scene)
+    pl = pl.resize((pl.width * PX * 13 // 16, pl.height * PX * 13 // 16), Image.NEAREST)
+    img.paste(pl, (48, 1396), pl)
     # caption zone (fixed bottom-center, one keyword marker-highlighted)
     grp = None
     for (a, b) in GROUPS:
