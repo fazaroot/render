@@ -14,9 +14,8 @@ jobs:
       - name: Install system deps + Poppins font
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-poppins || sudo apt-get install -y -qq ffmpeg fonts-poppins
-          fc-list | grep -i "poppins" | head -5
-          FONT=$(fc-list | grep -i "Poppins" | grep -iE "ExtraBold" | grep -vi "italic" | head -1 | cut -d: -f1); [ -z "$FONT" ] && FONT=$(fc-list | grep -iE "Poppins.*(SemiBold|Bold)" | grep -vi "italic" | head -1 | cut -d: -f1)
+          sudo apt-get install -y -qq ffmpeg
+                    FONT="$GITHUB_WORKSPACE/pixel-template/fonts/Poppins-ExtraBold.ttf"
           echo "FONT_PATH=$FONT" >> "$GITHUB_ENV"
           echo "using font: $FONT"
       - uses: actions/setup-python@v5
