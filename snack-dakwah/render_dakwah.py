@@ -133,8 +133,7 @@ def mosque(d, ox, base_y, scale, color):
     d.rectangle([cx-w/2, base_y-300*scale, cx+w/2, base_y], fill=color)
     d.pieslice([cx-170*scale, base_y-560*scale, cx+170*scale, base_y-220*scale], start=180, end=360, fill=color)
     d.rectangle([cx-8*scale, base_y-640*scale, cx+8*scale, base_y-540*scale], fill=color)
-    ell(d, cx, base_y-665*scale, 26*scale, 26*scale, fill=color)
-    ell(d, cx+13*scale, base_y-672*scale, 21*scale, 21*scale, fill=(0,0,0,0))
+    ell(d, cx, base_y-660*scale, 20*scale, 20*scale, fill=color)
     for sgn in (-1, 1):
         mx = cx + sgn*(w/2+70*scale)
         d.rectangle([mx-26*scale, base_y-520*scale, mx+26*scale, base_y], fill=color)
@@ -172,7 +171,7 @@ def s0_click(img, t, lt, ox, drift):
         s = 26+30*p
         rr(d,[x-s,y-s*0.7,x+s,y+s*0.7],18,fill=(255,214,170),outline=INK,width=5)
         ell(d,x,y,7,7,fill=INK)
-    plate(d, ox+drift*0.6+790, 250, "Satu klik...", 56, fill=(255,240,210), fg=(130,70,30))
+    plate(d, ox+drift*0.6+790, 1362, "Satu klik...", 56, fill=(255,240,210), fg=(130,70,30))
     floor(d, ox+drift*0.6, (30,38,74),(50,60,106))
     particles(d, ox+drift*0.5, t, 20, 41, (180,200,255))
 
