@@ -121,7 +121,10 @@ def warn_tri(d, cx, cy, s):
     ell(d, cx, cy+s*0.48, 12, 12, fill=INK)
 
 def plate(d, cx, cy, s, size=54, fill=(240, 244, 250), fg=(38, 48, 84)):
+    while size > 34 and d.textlength(s, font=font(size)) + 64 > 640:
+        size -= 4
     f = font(size); w = d.textlength(s, font=f) + 64
+    cx = min(max(cx, w/2 + 16), W - w/2 - 16)
     rr(d, [cx-w/2, cy-46, cx+w/2, cy+46], 22, fill=fill, outline=INK, width=7)
     text(d, cx, cy+2, s, size, fill=fg)
 
