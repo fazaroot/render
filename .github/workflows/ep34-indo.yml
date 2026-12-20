@@ -1,0 +1,44 @@
+name: EP34 iPhone Indo render
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ep34-indo/**"
+      - ".github/workflows/ep34-indo.yml"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core
+          ls /usr/share/fonts/truetype/noto/NotoSans-Bold.ttf
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install python deps
+        run: pip install -q pillow numpy soundfile edge-tts faster-whisper
+      - name: Narration (Edge TTS mamang-style stock voice) + alignment
+        working-directory: ep34-indo
+        run: python audio/narrate_align.py
+      - name: Render frames
+        working-directory: ep34-indo
+        run: python render_ep34_indo.py frames
+      - name: Encode MP4
+        working-directory: ep34-indo
+        run: |
+          ffmpeg -y -v error -framerate 30 -i frames/f_%04d.jpg -i audio/vo.wav \
+            -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium \
+            -c:a aac -b:a 160k -shortest EP34_iPhone_INDO_1080x1920.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 EP34_iPhone_INDO_1080x1920.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ep34-iphone-indo
+          path: |
+            ep34-indo/EP34_iPhone_INDO_1080x1920.mp4
+            ep34-indo/caption_id.txt
+            ep34-indo/voice_sample_mamang.mp3
+          retention-days: 14
