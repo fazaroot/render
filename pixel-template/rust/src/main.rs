@@ -551,11 +551,11 @@ fn render_frame(d: &Data, tex: &mut Texter, bg: &[u8], frame: usize) -> Vec<u8> 
     }
     // plate label: soft white pill, soft shadow, no hard outline
     let plate = PLATES[scene];
-    let tw = tex.width(plate, 47.0, 0.5);
+    let tw = tex.width(plate, 44.0, 0.5);
     let pw = tw / 2.0 + 44.0;
-    cv.shadow_rrect(540.0, 1356.0, pw, 42.0, 42.0);
-    cv.rrect(540.0, 1356.0, pw, 42.0, 42.0, WHITE, 1.0);
-    tex.center(&mut cv, plate, 540.0, 1356.0, 47.0, INK, 0.5);
+    cv.shadow_rrect(540.0, 1298.0, pw, 40.0, 40.0);
+    cv.rrect(540.0, 1298.0, pw, 40.0, 40.0, WHITE, 1.0);
+    tex.center(&mut cv, plate, 540.0, 1298.0, 44.0, INK, 0.5);
     // presenter zone
     let mv = if frame < d.mouth.len() { d.mouth[frame] } else { 0.0 };
     presenter(&mut cv, t, frame, scene, mv);
