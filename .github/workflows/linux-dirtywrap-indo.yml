@@ -1,0 +1,43 @@
+name: Linux DirtyWrap Indo render
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "linux-dirtywrap-indo/**"
+      - ".github/workflows/linux-dirtywrap-indo.yml"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core
+          ls /usr/share/fonts/truetype/noto/NotoSans-Bold.ttf
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install python deps
+        run: pip install -q pillow numpy soundfile edge-tts faster-whisper
+      - name: Narration (Dracin C stock voice) + alignment
+        working-directory: linux-dirtywrap-indo
+        run: python audio/narrate_align.py
+      - name: Render frames
+        working-directory: linux-dirtywrap-indo
+        run: python render_linux.py frames
+      - name: Encode MP4
+        working-directory: linux-dirtywrap-indo
+        run: |
+          ffmpeg -y -v error -framerate 30 -i frames/f_%04d.jpg -i audio/vo.wav \
+            -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium \
+            -c:a aac -b:a 160k -shortest LINUX_DIRTYWRAP_INDO_1080x1920.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 LINUX_DIRTYWRAP_INDO_1080x1920.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-dirtywrap-indo
+          path: |
+            linux-dirtywrap-indo/LINUX_DIRTYWRAP_INDO_1080x1920.mp4
+            linux-dirtywrap-indo/caption.txt
+          retention-days: 14
