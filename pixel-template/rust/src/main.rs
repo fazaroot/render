@@ -17,10 +17,10 @@ const FPS: f32 = 30.0;
 
 type Col = (u8, u8, u8);
 const INK: Col = (58, 54, 72);
-const PAPER: Col = (253, 250, 243);
-const GRID: Col = (222, 230, 240);
+const PAPER: Col = (251, 247, 236);
+const GRID: Col = (233, 228, 214);
 const MARGIN: Col = (246, 190, 198);
-const PINK: Col = (255, 205, 220);
+const PINK: Col = (244, 164, 184);
 const YELLOW: Col = (255, 238, 170);
 const CORAL: Col = (250, 128, 140);
 const PEACH: Col = (255, 196, 140);
@@ -36,9 +36,9 @@ fn clamp(x: f32, a: f32, b: f32) -> f32 { x.max(a).min(b) }
 fn lerp(a: f32, b: f32, p: f32) -> f32 { a + (b - a) * p }
 fn ease(p: f32) -> f32 { let p = clamp(p, 0.0, 1.0); p * p * (3.0 - 2.0 * p) }
 
-struct Canvas { px: Vec<u8> }
+struct Canvas { px: Vec<u8>, tr: Option<(f32, f32, f32, f32, f32)> }
 impl Canvas {
-    fn new() -> Self { Canvas { px: vec![0; (W * H * 3) as usize] } }
+    fn new() -> Self { Canvas { px: vec![0; (W * H * 3) as usize], tr: None } }
     fn blend(&mut self, x: i32, y: i32, c: Col, a: f32) {
         if x < 0 || y < 0 || x >= W || y >= H || a <= 0.0 { return; }
         let a = clamp(a, 0.0, 1.0);
@@ -49,11 +49,23 @@ impl Canvas {
     }
     // SDF shape: sdf(x,y) -> signed distance (negative inside).
     fn sdf<F: Fn(f32, f32) -> f32>(&mut self, bbox: (f32, f32, f32, f32), c: Col, alpha: f32, f: F) {
+        let (bbox, tr) = match self.tr {
+            Some((sc, scx, scy, dcx, dcy)) => (
+                (dcx + (bbox.0 - scx) * sc, dcy + (bbox.1 - scy) * sc,
+                 dcx + (bbox.2 - scx) * sc, dcy + (bbox.3 - scy) * sc),
+                Some((sc, scx, scy, dcx, dcy))),
+            None => (bbox, None),
+        };
         let x0 = bbox.0.floor() as i32; let y0 = bbox.1.floor() as i32;
         let x1 = bbox.2.ceil() as i32; let y1 = bbox.3.ceil() as i32;
         for y in y0..=y1 {
             for x in x0..=x1 {
-                let d = f(x as f32 + 0.5, y as f32 + 0.5);
+                let d = match tr {
+                    Some((sc, scx, scy, dcx, dcy)) =>
+                        f(scx + (x as f32 + 0.5 - dcx) / sc,
+                          scy + (y as f32 + 0.5 - dcy) / sc) * sc,
+                    None => f(x as f32 + 0.5, y as f32 + 0.5),
+                };
                 let a = clamp(0.5 - d, 0.0, 1.0) * alpha;
                 if a > 0.003 { self.blend(x, y, c, a); }
             }
@@ -70,11 +82,11 @@ impl Canvas {
     }
     fn shadow_rrect(&mut self, cx: f32, cy: f32, hw: f32, hh: f32, r: f32) {
         // soft blurred shadow via SDF falloff
-        let blur = 26.0;
+        let blur = 16.0;
         let (cx, cy) = (cx, cy + 16.0);
         let r = r.min(hw).min(hh);
         self.sdf((cx - hw - blur, cy - hh - blur, cx + hw + blur, cy + hh + blur),
-                 (120, 115, 140), 0.28, |x, y| {
+                 (150, 140, 125), 0.16, |x, y| {
             let qx = (x - cx).abs() - (hw - r);
             let qy = (y - cy).abs() - (hh - r);
             let ax = qx.max(0.0); let ay = qy.max(0.0);
@@ -218,10 +230,10 @@ fn load_data(path: &str) -> Data {
     Data { words, mouth, dur, scenes, groups }
 }
 
-const TITLE: [&str; 2] = ["iPhone: Aplikasi Bisa", "Merekam Password Kamu"];
-const PLATES: [&str; 8] = ["password kamu direkam", "iOS 27.3 · 137 perbaikan",
-    "CVE-2026-145401", "akses root = kendali penuh", "belum ada serangan dilaporkan",
-    "rinciannya sudah publik", "Pengaturan > Umum > Pembaruan", "iPhone 11 ke atas"];
+const TITLE: [&str; 2] = ["iphone: aplikasi bisa", "merekam password kamu"];
+const PLATES: [&str; 8] = ["tersimpan... lalu direkam", "ios 27.3 - tambalan resmi",
+    "cve-2026-145401", "root = kendali penuh", "belum ada serangan",
+    "rinciannya sudah publik", "pengaturan > umum > pembaruan", "iphone 11 ke atas"];
 
 // ---------- soft central objects (box center 540,830) ----------
 fn phone(cv: &mut Canvas, cx: f32, cy: f32, hw: f32, hh: f32, screen: Col) {
@@ -444,73 +456,66 @@ fn obj_scene(cv: &mut Canvas, scene: usize, t: f32, lt: f32, ox: f32, oy: f32) {
     }
 }
 
-// ---------- pixel-art presenter (bottom-left, below caption safe zone) ----------
-// Chunky pixel sprite (10px cells, hard edges) of our stickman: dark pointed
-// hood, big white face, dark body, coral shoes. Pointing arm to the right,
-// mouth opens with narration envelope, blink + mood brows. Top of sprite
-// ~y1460 so it never collides with the caption zone (y1250-1420).
+// ---------- slim pixel presenter (bottom-left, grounded) ----------
+// Slim tall pixel sprite (8px cells): small head, narrow torso, long legs,
+// feet planted on a ground line with contact shadow. No floating: legs and
+// feet static, only head/torso sway by at most one cell. Our identity:
+// dark hood, white face, coral shoes, pointing arm.
 fn px(cv: &mut Canvas, gx: i32, gy: i32, w: i32, h: i32, c: Col) {
     for y in gy..gy + h { for x in gx..gx + w { cv.blend(x, y, c, 1.0); } }
 }
 fn presenter(cv: &mut Canvas, t: f32, frame: usize, scene: usize, mouth_v: f32) {
-    let cell = 10i32;
-    let ox = 62i32;                 // sprite left edge
-    let bob = ((t * 3.2).sin() * 0.6).round() as i32; // 0/+-1 cell bob
-    let oy = 1452 + bob * cell;     // sprite top (hood tip)
+    let cell = 8i32;
+    let ox = 118i32;
+    let feet = 1568i32;
+    let oy = feet - 48 * cell;
+    let sway = (t * 2.4).sin().round() as i32;
     let g = |cv: &mut Canvas, cx: i32, cy: i32, w: i32, h: i32, c: Col| {
         px(cv, ox + cx * cell, oy + cy * cell, w * cell, h * cell, c);
     };
-    // ground shadow (soft ellipse under pixel feet)
-    cv.ellipse(ox as f32 + 115.0, oy as f32 + 402.0, 115.0, 17.0, (150, 145, 165), 0.35);
-    // hood tip (stepped point)
-    g(cv, 11, 0, 2, 1, DARK); g(cv, 10, 1, 3, 1, DARK); g(cv, 9, 2, 4, 1, DARK);
-    // hood block with stepped corners
-    g(cv, 6, 3, 12, 1, DARK); g(cv, 4, 4, 16, 2, DARK);
-    g(cv, 3, 6, 18, 10, DARK); g(cv, 4, 16, 16, 1, DARK);
-    // white pixel face
-    g(cv, 6, 6, 12, 1, WHITE); g(cv, 5, 7, 14, 8, WHITE); g(cv, 6, 15, 12, 1, WHITE);
-    // eyes / blink
+    let gu = |cv: &mut Canvas, cx: i32, cy: i32, w: i32, h: i32, c: Col| {
+        px(cv, ox + (cx + sway) * cell, oy + cy * cell, w * cell, h * cell, c);
+    };
+    cv.ellipse(ox as f32 + 56.0, feet as f32 + 8.0, 78.0, 11.0, (160, 150, 135), 0.35);
+    for x in 70..390 { cv.blend(x, feet + 3, (196, 186, 168), 0.9); }
+    gu(cv, 7, 0, 2, 1, DARK); gu(cv, 6, 1, 3, 1, DARK);
+    gu(cv, 4, 2, 7, 1, DARK); gu(cv, 3, 3, 9, 8, DARK);
+    gu(cv, 5, 4, 6, 6, WHITE);
     if frame % 105 < 3 {
-        g(cv, 7, 10, 3, 1, INK); g(cv, 14, 10, 3, 1, INK);
+        gu(cv, 6, 7, 1, 1, INK); gu(cv, 9, 7, 1, 1, INK);
     } else {
-        g(cv, 8, 9, 2, 3, INK); g(cv, 14, 9, 2, 3, INK);
-        g(cv, 9, 9, 1, 1, WHITE); g(cv, 15, 9, 1, 1, WHITE);
+        gu(cv, 6, 6, 1, 2, INK); gu(cv, 9, 6, 1, 2, INK);
     }
-    // mood brows
     if [0, 2, 3, 5].contains(&scene) {
-        g(cv, 7, 8, 3, 1, INK); g(cv, 14, 8, 3, 1, INK);
+        gu(cv, 5, 5, 2, 1, INK); gu(cv, 9, 5, 2, 1, INK);
     }
-    // cheeks
-    g(cv, 5, 12, 2, 1, PINK); g(cv, 17, 12, 2, 1, PINK);
-    // mouth synced to envelope (pixel rows)
     if mouth_v > 0.08 {
-        let mh = if mouth_v > 0.55 { 3 } else if mouth_v > 0.3 { 2 } else { 1 };
-        g(cv, 10, 13, 4, mh, (190, 95, 105));
+        let mh = if mouth_v > 0.55 { 2 } else { 1 };
+        gu(cv, 7, 9, 2, mh, (190, 95, 105));
     } else {
-        g(cv, 10, 13, 4, 1, INK);
+        gu(cv, 7, 9, 2, 1, INK);
     }
-    // body (stepped trapezoid hoodie) + pocket
-    g(cv, 5, 17, 14, 2, DARK); g(cv, 4, 19, 16, 8, DARK); g(cv, 5, 27, 14, 1, DARK);
-    g(cv, 9, 23, 6, 3, (84, 90, 112));
-    // left arm down + white hand
-    g(cv, 2, 19, 3, 7, DARK); g(cv, 2, 26, 3, 2, WHITE);
-    // right arm: pointing (stepped diagonal) or waving
+    gu(cv, 6, 11, 3, 1, WHITE);
+    gu(cv, 4, 12, 7, 10, DARK);
+    gu(cv, 5, 22, 5, 2, DARK);
+    gu(cv, 6, 18, 3, 2, (84, 90, 112));
+    gu(cv, 2, 13, 2, 9, DARK); gu(cv, 2, 22, 2, 2, WHITE);
     if [0, 1, 2, 3, 5, 6].contains(&scene) {
-        let lift = ((t * 4.0).sin() * 0.7).round() as i32;
-        g(cv, 19, 19 - lift, 3, 2, DARK);
-        g(cv, 21, 18 - lift, 3, 2, DARK);
-        g(cv, 23, 17 - lift, 3, 2, DARK);
-        g(cv, 26, 17 - lift, 2, 2, WHITE); // pointing hand
+        let lift = ((t * 3.6).sin() * 0.6).round() as i32;
+        gu(cv, 11, 14 - lift, 6, 2, DARK);
+        gu(cv, 17, 14 - lift, 2, 2, WHITE);
     } else {
         let wave = ((t * 7.0).sin() * 0.8).round() as i32;
-        g(cv, 19, 16, 3, 4, DARK);
-        g(cv, 21, 12 + wave, 3, 4, DARK);
-        g(cv, 21, 10 + wave, 3, 2, WHITE); // waving hand
+        gu(cv, 11, 10, 2, 5, DARK);
+        gu(cv, 12, 6 + wave, 2, 4, DARK);
+        gu(cv, 12, 4 + wave, 2, 2, WHITE);
     }
-    // legs + coral pixel shoes (step when walking scenes)
-    let step = if scene == 0 || scene == 6 { ((t * 6.0).sin()).round() as i32 } else { 0 };
-    g(cv, 6, 28, 4, 8, (84, 90, 112)); g(cv, 14, 28, 4, 8, (84, 90, 112));
-    g(cv, 5 + step, 36, 6, 2, CORAL); g(cv, 13 - step, 36, 6, 2, CORAL);
+    g(cv, 4, 24, 3, 21, (84, 90, 112));
+    g(cv, 8, 24, 3, 21, (84, 90, 112));
+    g(cv, 3, 45, 5, 2, CORAL);
+    g(cv, 8, 45, 5, 2, CORAL);
+    g(cv, 3, 47, 5, 1, WHITE);
+    g(cv, 8, 47, 5, 1, WHITE);
 }
 
 // ---------- frame ----------
@@ -520,17 +525,11 @@ fn paper_bg() -> Vec<u8> {
         let i = ((y * W + x) * 3) as usize;
         cv.px[i] = PAPER.0; cv.px[i + 1] = PAPER.1; cv.px[i + 2] = PAPER.2;
     }}
-    // soft pastel blobs in corners for warmth
-    cv.circle(90.0, 90.0, 190.0, (255, 232, 238), 0.55);
-    cv.circle(1010.0, 420.0, 170.0, (226, 240, 255), 0.55);
-    cv.circle(980.0, 1780.0, 200.0, (255, 242, 214), 0.55);
-    cv.circle(60.0, 1500.0, 150.0, (230, 248, 236), 0.5);
-    // graph grid
     let mut x = 0;
-    while x < W { for y in 0..H { cv.blend(x, y, GRID, 0.8); cv.blend(x + 1, y, GRID, 0.8); } x += 54; }
+    while x < W { for y in 0..H { cv.blend(x, y, GRID, 0.75); } x += 45; }
     let mut y = 0;
-    while y < H { for x in 0..W { cv.blend(x, y, GRID, 0.8); cv.blend(x, y + 1, GRID, 0.8); } y += 54; }
-    for y in 0..H { for dx in 0..3 { cv.blend(86 + dx, y, MARGIN, 0.9); } }
+    while y < H { for x in 0..W { cv.blend(x, y, GRID, 0.75); } y += 45; }
+    for y in 0..H { cv.blend(86, y, MARGIN, 0.55); }
     cv.px
 }
 
@@ -544,62 +543,49 @@ fn scene_at(d: &Data, t: f32) -> (usize, f32) {
 fn render_frame(d: &Data, tex: &mut Texter, bg: &[u8], frame: usize) -> Vec<u8> {
     let t = frame as f32 / FPS;
     let (scene, lt) = scene_at(d, t);
-    let mut cv = Canvas { px: bg.to_vec() };
-    // title zone (fixed): rounded marker underline pill
+    let mut cv = Canvas { px: bg.to_vec(), tr: None };
     for (i, s) in TITLE.iter().enumerate() {
-        tex.center(&mut cv, s, 540.0, 308.0 + i as f32 * 84.0, 70.0, INK, 0.0);
+        tex.left(&mut cv, s, 110.0, 330.0 + i as f32 * 66.0, 54.0, INK, 0.0);
     }
-    cv.rrect(540.0, 452.0, 215.0, 13.0, 13.0, YELLOW, 1.0);
-    // central object (slide-in + gentle float)
-    let slide = if lt < 0.07 { (1.0 - ease(lt / 0.07)) * 460.0 } else { 0.0 };
-    let floaty = (t * 1.8).sin() * 10.0;
-    obj_scene(&mut cv, scene, t, lt, slide, floaty);
-    // counter scene 1
-    if scene == 1 {
-        let n = (lerp(0.0, 137.0, ease(clamp(lt * 1.6, 0.0, 1.0)))) as i32;
-        tex.center(&mut cv, &format!("{} perbaikan", n), 540.0, 1132.0, 56.0, INK, 0.0);
-    }
-    // plate label: soft white pill, soft shadow, no hard outline
-    let plate = PLATES[scene];
-    let tw = tex.width(plate, 42.0, 0.0);
-    let pw = tw / 2.0 + 44.0;
-    cv.shadow_rrect(540.0, 1212.0, pw, 38.0, 38.0);
-    cv.rrect(540.0, 1212.0, pw, 38.0, 38.0, WHITE, 1.0);
-    tex.center(&mut cv, plate, 540.0, 1212.0, 42.0, INK, 0.0);
-    // presenter zone
-    let mv = if frame < d.mouth.len() { d.mouth[frame] } else { 0.0 };
-    presenter(&mut cv, t, frame, scene, mv);
-    // caption zone: dark rounded text, active keyword on soft marker pill
     let mut grp = None;
     for (a, b) in &d.groups {
         if d.words[*a].0 - 0.05 <= t && t <= d.words[*b].1 + 0.25 { grp = Some((*a, *b)); break; }
     }
     if let Some((a, b)) = grp {
-        let toks: Vec<&str> = (a..=b).map(|k| d.words[k].3.as_str()).collect();
+        let toks: Vec<String> = (a..=b).map(|k| d.words[k].3.to_lowercase()).collect();
         let mut active = a;
         for k in a..=b { if d.words[k].0 <= t { active = k; } }
-        // SAFE ZONE: fixed y=1362 (zone 1250-1420, above bottom 400px UI),
-        // center x=470 (slightly left, clear of right 150px button column).
-        let mut px = 72.0f32;
+        let mut px = 54.0f32;
         let mut widths: Vec<f32> = toks.iter().map(|s| tex.width(s, px, 0.0)).collect();
-        let mut total: f32 = widths.iter().sum::<f32>() + 24.0 * (toks.len() - 1) as f32;
-        while total > 790.0 && px > 54.0 {
-            px -= 4.0;
+        let mut total: f32 = widths.iter().sum::<f32>() + 18.0 * (toks.len() - 1) as f32;
+        while total > 820.0 && px > 42.0 {
+            px -= 3.0;
             widths = toks.iter().map(|s| tex.width(s, px, 0.0)).collect();
-            total = widths.iter().sum::<f32>() + 24.0 * (toks.len() - 1) as f32;
+            total = widths.iter().sum::<f32>() + 18.0 * (toks.len() - 1) as f32;
         }
-        let cx = 470.0f32;
-        let cy = 1362.0f32;
-        let mut x = cx - total / 2.0;
+        let cy = 545.0f32;
+        let mut x = 110.0f32;
         for (k, tok) in toks.iter().enumerate() {
             if a + k == active {
-                cv.rrect(x + widths[k] / 2.0, cy, widths[k] / 2.0 + 18.0, px * 0.72, px * 0.72,
-                         if scene % 2 == 0 { PINK } else { YELLOW }, 1.0);
+                cv.rrect(x + widths[k] / 2.0, cy, widths[k] / 2.0 + 10.0, px * 0.62, 6.0,
+                         PINK, 0.95);
             }
             tex.left(&mut cv, tok, x, cy, px, INK, 0.0);
-            x += widths[k] + 24.0;
+            x += widths[k] + 18.0;
         }
     }
+    let slide = if lt < 0.07 { (1.0 - ease(lt / 0.07)) * 300.0 } else { 0.0 };
+    let floaty = (t * 1.8).sin() * 6.0;
+    cv.tr = Some((0.56, 540.0, 860.0, 560.0 + slide, 1010.0 + floaty));
+    obj_scene(&mut cv, scene, t, lt, 0.0, 0.0);
+    cv.tr = None;
+    if scene == 1 {
+        let n = (lerp(0.0, 137.0, ease(clamp(lt * 1.6, 0.0, 1.0)))) as i32;
+        tex.center(&mut cv, &format!("{} perbaikan keamanan", n), 560.0, 1305.0, 42.0, INK, 0.0);
+    }
+    tex.center(&mut cv, PLATES[scene], 560.0, 1362.0, 40.0, (120, 112, 104), 0.0);
+    let mv = if frame < d.mouth.len() { d.mouth[frame] } else { 0.0 };
+    presenter(&mut cv, t, frame, scene, mv);
     cv.px
 }
 
@@ -608,7 +594,7 @@ fn main() {
     let base = args.get(1).cloned().unwrap_or_else(|| ".".to_string());
     let d = load_data(&format!("{}/audio/timings.txt", base));
     let font_path = std::env::var("FONT_PATH")
-        .unwrap_or_else(|_| "/usr/share/fonts/truetype/poppins/Poppins-ExtraBold.ttf".to_string());
+        .unwrap_or_else(|_| "fonts/CourierPrime-Bold.ttf".to_string());
     let font_bytes = std::fs::read(&font_path)
         .unwrap_or_else(|e| panic!("font {}: {}", font_path, e));
     let font = fontdue::Font::from_bytes(font_bytes, fontdue::FontSettings::default())
