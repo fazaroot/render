@@ -1,0 +1,3 @@
+Aplikasi di iPhone kamu bisa merekam setiap password yang kamu ketik. Apple baru menambalnya di iOS 27.3, bersama 136 perbaikan keamanan lain, termasuk celah yang membuat aplikasi mencatat ketikan bahkan di kolom password yang aman (CVE-2026-145401) dan celah lain yang bisa memberi akses root. Apple melaporkan belum ada serangan memakai celah ini, tapi rinciannya sudah publik. Perbarui sekarang: Pengaturan > Umum > Pembaruan Perangkat Lunak (iPhone 11 ke atas).
+
+#iPhone #iOS #Apple #KeamananSiber #Password #UpdateHP #Teknologi #InfoTeknologi
