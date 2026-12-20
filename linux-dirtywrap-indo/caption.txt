@@ -1,0 +1,3 @@
+Satu celah dapat mengambil alih server Linux dalam sekejap. Celah Dirty Wrap (CVE-2026-145930) memungkinkan pengguna lokal naik menjadi root, bahkan kabur dari kontainer Docker. Belum ada laporan serangan, tetapi kode eksploitasinya sudah publik. Perbarui kernel ke versi aman terbaru, lalu mulai ulang server Anda.
+
+#Linux #DirtyWrap #KeamananSiber #Server #Teknologi #InfoTeknologi
