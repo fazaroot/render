@@ -14,8 +14,8 @@ slow grid drift for parallax).
 | --- | --- | --- |
 | Title | top-center, y 118 and 204, 72 px bold dark ink | max 2 short lines, yellow marker underline at y 268-282 |
 | Central object | center x=540, box 800x800 at y 430 | ONE large pixel object per scene, slide-in from right, gentle float |
-| Plate label | center, y 1346-1426 | one short white rounded plate, 46 px, auto width |
-| Presenter | bottom-left, x 56, y 1252, 304x384 | small pixel stickman, pointing or waving, mouth from RMS envelope, blink, mood brows |
+| Plate label | center, y 1318-1394 | one short white rounded plate, 46 px, auto width |
+| Presenter | bottom-left, x 48, y 1396, 247x312 | small pixel stickman, pointing or waving, mouth from RMS envelope, blink, mood brows |
 | Caption | bottom-center, y 1735, 64 px bold dark ink | 2-3 words, active keyword gets soft pink/yellow marker block behind it |
 
 Generous whitespace: nothing outside these zones except small scene props
