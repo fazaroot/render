@@ -1,4 +1,4 @@
-name: Pixel template test render
+name: Soft rounded template render (Rust)
 on:
   workflow_dispatch:
   push:
@@ -11,28 +11,29 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Install system deps
+      - name: Install system deps + rounded font
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-noto-core
-          ls /usr/share/fonts/truetype/noto/NotoSans-Bold.ttf
+          sudo apt-get install -y -qq ffmpeg fonts-quicksand fonts-nunito || sudo apt-get install -y -qq ffmpeg fonts-quicksand
+          fc-list | grep -iE "quicksand|nunito" | head -5
+          FONT=$(fc-list | grep -iE "Quicksand.*Bold|Nunito.*(Bold|ExtraBold)" | head -1 | cut -d: -f1)
+          echo "FONT_PATH=$FONT" >> "$GITHUB_ENV"
+          echo "using font: $FONT"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install python deps
+      - name: Install python deps (TTS/alignment prep only)
         run: pip install -q pillow numpy soundfile edge-tts faster-whisper
       - name: Narration (Dracin C stock voice) + alignment
         working-directory: pixel-template
         run: python audio/narrate_align.py
-      - name: Render frames
-        working-directory: pixel-template
-        run: python render_pixel.py frames
-      - name: Encode MP4
+      - name: Build Rust renderer
+        working-directory: pixel-template/rust
+        run: cargo build --release
+      - name: Render + encode (Rust pipes rawvideo to ffmpeg)
         working-directory: pixel-template
         run: |
-          ffmpeg -y -v error -framerate 30 -i frames/f_%04d.jpg -i audio/vo.wav \
-            -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium \
-            -c:a aac -b:a 160k -shortest PIXEL_TEST_1080x1920.mp4
+          ./rust/target/release/soft-render .
           ffprobe -v error -show_entries format=duration,size -of default=nw=1 PIXEL_TEST_1080x1920.mp4
       - uses: actions/upload-artifact@v4
         with:
