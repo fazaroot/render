@@ -150,15 +150,30 @@ impl FB {
 
 // ---------- scene items ----------
 enum Item {
-    Tri { depth: f64, pts: Vec<(f64, f64)>, col: Col },
-    Edge { depth: f64, p0: (f64, f64), p1: (f64, f64), w: f64 },
-    Char { depth: f64 },
+    Tri { layer: i32, depth: f64, pts: Vec<(f64, f64)>, col: Col },
+    Edge { layer: i32, depth: f64, p0: (f64, f64), p1: (f64, f64), w: f64 },
+    Char { layer: i32, depth: f64 },
 }
 impl Item {
     fn depth(&self) -> f64 {
-        match self { Item::Tri { depth, .. } | Item::Edge { depth, .. } | Item::Char { depth } => *depth }
+        match self { Item::Tri { depth, .. } | Item::Edge { depth, .. } | Item::Char { depth, .. } => *depth }
+    }
+    fn layer(&self) -> i32 {
+        match self { Item::Tri { layer, .. } | Item::Edge { layer, .. } | Item::Char { layer, .. } => *layer }
     }
 }
+// Explicit draw layers: painter's-algorithm depth sorting alone breaks where big
+// flat backdrop triangles overlap thin frame boxes (window mullions got painted
+// over by sky fan triangles at wide camera angles). Backdrop groups get fixed
+// layers; everything else depth-sorts within the default layer.
+thread_local! {
+    static CUR_LAYER: std::cell::Cell<i32> = const { std::cell::Cell::new(20) };
+    // (fog depth, centroid) override so a flat backdrop shades uniformly
+    // instead of showing per-triangle centroid tint seams.
+    static SHADE_FIX: std::cell::Cell<Option<(f64, V3)>> = const { std::cell::Cell::new(None) };
+}
+fn set_layer(l: i32) { CUR_LAYER.with(|c| c.set(l)); }
+fn cur_layer() -> i32 { CUR_LAYER.with(|c| c.get()) }
 
 struct Cam { pos: V3, right: V3, up: V3, fwd: V3 }
 impl Cam {
@@ -229,8 +244,11 @@ fn build_scene(t: f64) -> Scene {
             let depth = proj[f[0]].1.max(proj[f[1]].1).max(proj[f[2]].1);
             // warm sunlight tint + cream depth haze + amber orb spill
             let warm = [1.05, 1.0, 0.92];
-            let fog = ((depth - 8.0) / 16.0).clamp(0.0, 0.22);
-            let cen = mul(add(add(verts[f[0]], verts[f[1]]), verts[f[2]]), 1.0 / 3.0);
+            let (fog_depth, cen) = match SHADE_FIX.with(|c| c.get()) {
+                Some((fd, fc)) => (fd, fc),
+                None => (depth, mul(add(add(verts[f[0]], verts[f[1]]), verts[f[2]]), 1.0 / 3.0)),
+            };
+            let fog = ((fog_depth - 8.0) / 16.0).clamp(0.0, 0.22);
             let sd = dot(sub(cen, orb_home), sub(cen, orb_home)).sqrt();
             let amber = (1.0 - sd / 4.2).clamp(0.0, 1.0).powi(2) * 0.5;
             let bg = [243.0, 228.0, 196.0];
@@ -240,10 +258,10 @@ fn build_scene(t: f64) -> Scene {
                 if k == 0 { v += 90.0 * amber; } else if k == 1 { v += 45.0 * amber; }
                 v.min(255.0) as u8
             });
-            items.push(Item::Tri { depth, pts: f.iter().map(|i| proj[*i].0).collect(), col: c });
+            items.push(Item::Tri { layer: cur_layer(), depth, pts: f.iter().map(|i| proj[*i].0).collect(), col: c });
         }
         for (a, b) in edges {
-            items.push(Item::Edge { depth: proj[*a].1.max(proj[*b].1),
+            items.push(Item::Edge { layer: cur_layer(), depth: proj[*a].1.max(proj[*b].1),
                                     p0: proj[*a].0, p1: proj[*b].0, w: edge_w * SS as f64 });
         }
     };
@@ -316,7 +334,7 @@ fn build_scene(t: f64) -> Scene {
         ($a:expr, $b:expr, $w:expr) => {{
             let (pa, za) = cam.project($a);
             let (pb, zb) = cam.project($b);
-            items.push(Item::Edge { depth: (za + zb) / 2.0, p0: pa, p1: pb, w: $w * SS as f64 });
+            items.push(Item::Edge { layer: cur_layer(), depth: (za + zb) / 2.0, p0: pa, p1: pb, w: $w * SS as f64 });
         }};
     }
 
@@ -335,10 +353,11 @@ fn build_scene(t: f64) -> Scene {
             let corners = [[x0, 0.0, z0], [x0 + 1.849, 0.0, z0],
                            [x0 + 1.849, 0.0, z0 + 0.919], [x0, 0.0, z0 + 0.919]];
             let proj: Vec<_> = corners.iter().map(|c| cam.project(*c)).collect();
-            items.push(Item::Tri { depth: 1000.0 - gz as f64,
+            items.push(Item::Tri { layer: -30, depth: 1000.0 - gz as f64,
                                    pts: proj.iter().map(|p| p.0).collect(), col });
         }
     }
+    set_layer(-29);
     // woven rug (layered rounded quads, drawn over floor)
     for (i, (rw, col)) in [(3.6, [176, 84, 70]), (3.25, [226, 196, 150]),
                            (2.9, [140, 160, 120]), (2.5, [232, 210, 170])].iter().enumerate() {
@@ -352,6 +371,7 @@ fn build_scene(t: f64) -> Scene {
     }
 
     // ---- room shell ----
+    set_layer(-20);
     add_box!([0.0, 4.6, -5.4], [16.0, 9.2, 0.4], cream, 0.02, 0.0, 5.0);
     add_box!([-6.8, 4.6, -0.6], [0.4, 9.2, 11.0], cream_side, 0.0, 0.0, 5.0);
     add_box!([6.8, 4.6, -0.6], [0.4, 9.2, 11.0], cream_side, 0.0, 0.0, 5.0);
@@ -373,6 +393,9 @@ fn build_scene(t: f64) -> Scene {
     }
 
     // ---- big arched window (original shape) with sky, hills, clouds ----
+    // Fixed layers + uniform backdrop shading: depth sorting alone let sky
+    // fan triangles paint over the mullions at wide camera angles.
+    SHADE_FIX.with(|c| c.set(Some((13.0, [1.7, 4.6, -5.12]))));
     let (wx, wz) = (1.7, -5.12);
     // sky: arched polygon (rect + semicircle top), gradient bands
     let arch_pts = |hw: f64, y0: f64, y1: f64, z: f64| -> Vec<V3> {
@@ -384,13 +407,35 @@ fn build_scene(t: f64) -> Scene {
         pts.push([wx - hw, y1, z]);
         pts
     };
+    set_layer(10);
     add_poly!(arch_pts(2.45, 2.1, 5.9, wz - 0.06), wood_dark, 0.0, 7.0); // frame backing
-    add_poly!(arch_pts(2.2, 2.3, 5.9, wz), [168, 216, 238], 0.95, 0.0);  // sky
-    // sky gradient bands (clipped visually by frame drawn later)
-    add_poly!(vec![[wx - 2.2, 5.9, wz + 0.01], [wx + 2.2, 5.9, wz + 0.01],
-                   [wx + 1.35, 7.45, wz + 0.01], [wx - 1.35, 7.45, wz + 0.01]], [140, 200, 236], 0.95, 0.0);
-    add_poly!(vec![[wx - 2.2, 2.3, wz + 0.01], [wx + 2.2, 2.3, wz + 0.01],
-                   [wx + 2.2, 3.6, wz + 0.01], [wx - 2.2, 3.6, wz + 0.01]], [205, 232, 240], 0.8, 0.0);
+    // sky: many thin horizontal gradient strips clipped to the arch width,
+    // so there is no fan diagonal and no hard band seam.
+    set_layer(11);
+    {
+        let (y_bot, y_top, strips) = (2.3f64, 8.08f64, 36usize);
+        let sky_col = |y: f64| -> Col {
+            // pale horizon -> mid blue -> deeper top (matches old 3-band look)
+            let (a, b, f) = if y < 4.6 {
+                ([205.0, 232.0, 240.0], [168.0, 216.0, 238.0], (y - 2.3) / 2.3)
+            } else {
+                ([168.0, 216.0, 238.0], [140.0, 200.0, 236.0], ((y - 4.6) / 3.3).min(1.0))
+            };
+            [0, 1, 2].map(|k| (a[k] + (b[k] - a[k]) * f.clamp(0.0, 1.0)) as u8)
+        };
+        let half_w = |y: f64| -> f64 {
+            if y <= 5.9 { 2.2 } else { (2.2f64.powi(2) - (y - 5.9).powi(2)).max(0.0).sqrt() }
+        };
+        for i in 0..strips {
+            let y0 = y_bot + (y_top - y_bot) * i as f64 / strips as f64;
+            let y1 = y_bot + (y_top - y_bot) * (i + 1) as f64 / strips as f64 + 0.012;
+            let (h0, h1) = (half_w(y0), half_w(y1.min(8.1)));
+            if h0 < 0.02 && h1 < 0.02 { continue; }
+            add_poly!(vec![[wx - h0, y0, wz], [wx + h0, y0, wz],
+                           [wx + h1, y1, wz], [wx - h1, y1, wz]], sky_col((y0 + y1) / 2.0), 0.95, 0.0);
+        }
+    }
+    set_layer(12);
     // sun + soft clouds (drifting slowly)
     add_disc!([wx + 1.25, 6.7, wz + 0.03], 0.52, 0.52, [255, 240, 190], 1.0, 0.0, 0.0);
     add_disc!([wx + 1.25, 6.7, wz + 0.04], 0.38, 0.38, [255, 250, 215], 1.0, 0.0, 0.0);
@@ -401,6 +446,7 @@ fn build_scene(t: f64) -> Scene {
                       r * s, r * 0.62 * s, [252, 250, 244], 0.92, 0.0, 0.0);
         }
     }
+    set_layer(13);
     // distant green hills + nearer meadow
     for (hx, hy, hr, col) in [(wx - 1.15, 2.3, 1.25, [130, 186, 130]),
                               (wx + 1.25, 2.3, 1.3, [104, 172, 112]),
@@ -413,11 +459,13 @@ fn build_scene(t: f64) -> Scene {
         }
         add_poly!(pts, col, 0.7, 0.0);
     }
+    set_layer(14);
     // tiny round trees on hills
     for (tx, ty, s) in [(-1.7, 3.35, 0.3), (-0.9, 3.15, 0.24), (1.9, 3.3, 0.32), (1.1, 3.05, 0.22)] {
         add_box!([wx + tx, ty - 0.28 * s * 2.0, wz + 0.09], [0.09, 0.5 * s * 2.0, 0.04], wood_dark, 0.1, 0.0, 2.0);
         add_disc!([wx + tx, ty, wz + 0.1], s, s * 0.9, [70, 146, 84], 0.5, 0.0, 3.0);
     }
+    set_layer(15);
     // window frame: mullions + sill + arch trim segments
     add_box!([wx, 4.1, wz + 0.12], [0.14, 3.7, 0.1], wood_dark, 0.0, 0.0, 4.0);
     for my in [3.55, 4.8] {
@@ -432,6 +480,7 @@ fn build_scene(t: f64) -> Scene {
                    [wx + 2.32 * a1.cos(), 5.9 + 2.32 * a1.sin(), wz + 0.14], 9.0);
     }
     add_box!([wx, 2.18, wz + 0.28], [5.1, 0.18, 0.55], wood, 0.0, 0.0, 5.0);
+    set_layer(18);
     // curtains (soft sage, wavy bottom via stacked boxes)
     for sgn in [-1.0, 1.0] {
         for i in 0..6 {
@@ -452,6 +501,9 @@ fn build_scene(t: f64) -> Scene {
         }
     }
 
+    SHADE_FIX.with(|c| c.set(None));
+    // back-wall decor: in front of window group, behind room contents
+    set_layer(17);
     // ---- shelves with jars, boxes, books (back-left) ----
     for sy in [3.1, 4.35, 5.6] {
         add_box!([-4.35, sy, -4.85], [3.6, 0.14, 0.7], wood, 0.0, 0.0, 5.0);
@@ -500,7 +552,7 @@ fn build_scene(t: f64) -> Scene {
         let nx = -2.12 + (i % 3) as f64 * 0.57;
         let ny = 6.35 - (i / 3) as f64 * 0.72;
         add_box!([nx, ny, -4.95], [0.46, 0.56, 0.04], note_cols[i % 6], 0.35,
-                 0.1 * ((i * 37 % 5) as f64 - 2.0), 3.0);
+                 0.03 * ((i * 37 % 5) as f64 - 2.0), 3.0);
         add_disc!([nx, ny + 0.22, -4.92], 0.045, 0.045, [214, 70, 60], 0.6, 0.0, 0.0);
     }
     // small framed landscape sketches (abstract, original) right wall area
@@ -516,6 +568,7 @@ fn build_scene(t: f64) -> Scene {
     add_line3!([-5.9, 7.3, -4.96], [-5.9, 7.62, -4.96], 5.0);
     add_line3!([-5.9, 7.3, -4.96], [-5.66, 7.18, -4.96], 5.0);
 
+    set_layer(20);
     // ---- wooden desk (left) with papers, ink, books, lamp, plant ----
     macro_rules! desk {
         ($cx:expr, $cz:expr, $ry:expr) => {{
@@ -711,7 +764,7 @@ fn build_scene(t: f64) -> Scene {
     let char_pos = [-0.75, 0.0, 0.55 - step_back];
     let (feet, feet_z) = cam.project(char_pos);
     let (head, _) = cam.project(add(char_pos, [0.0, 3.1, 0.0]));
-    items.push(Item::Char { depth: feet_z });
+    items.push(Item::Char { layer: 20, depth: feet_z });
     Scene { items, cam, shield_c: sc, pulse, lamp_pts, feet, char_h: feet.1 - head.1, t }
 }
 
@@ -1009,7 +1062,8 @@ fn render_frame(idx: usize) -> Vec<u8> {
             for x in 0..W * SS { fb.px[y * W * SS + x] = c; }
         }
     }
-    scene.items.sort_by(|a, b| b.depth().partial_cmp(&a.depth()).unwrap());
+    scene.items.sort_by(|a, b| a.layer().cmp(&b.layer())
+        .then(b.depth().partial_cmp(&a.depth()).unwrap()));
     for item in &scene.items {
         match item {
             Item::Tri { pts, col, .. } => fb.fill_poly(pts, *col),
