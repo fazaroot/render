@@ -4,7 +4,8 @@
 // presenter bottom-left, caption bottom-center with keyword highlight.
 // All shapes are SDF-based with anti-aliased soft edges, large rounded
 // corners, soft drop shadows, pastel palette. No pixel/chunky upscale.
-// Text: fontdue rasterizing a rounded TTF (Nunito/Quicksand) from FONT_PATH.
+// Text: fontdue rasterizing Poppins ExtraBold from FONT_PATH. Pixel-art presenter
+// bottom-left + soft rounded UI objects. Caption safe zone y1250-1420.
 // Output: raw RGB24 frames piped to ffmpeg (see workflow).
 use std::collections::HashMap;
 use std::io::Write;
@@ -202,7 +203,7 @@ fn load_data(path: &str) -> Data {
     let mut groups = Vec::new();
     let mut i = 0;
     while i < words.len() {
-        let mut n = 3;
+        let mut n = 4;
         while n > 1 && (i + n > words.len() || words[i + n - 1].2 != words[i].2) { n -= 1; }
         groups.push((i, i + n - 1)); i += n;
     }
@@ -228,6 +229,8 @@ fn phone(cv: &mut Canvas, cx: f32, cy: f32, hw: f32, hh: f32, screen: Col) {
     cv.rrect(cx, cy, hw, hh, 56.0, DARK, 1.0);
     cv.rrect(cx, cy, hw - 14.0, hh - 14.0, 44.0, screen, 1.0);
     cv.rrect(cx, cy - hh + 34.0, 44.0, 11.0, 11.0, DARK, 1.0); // notch pill
+    cv.rrect(cx + hw + 4.0, cy - 70.0, 5.0, 42.0, 5.0, DARK, 1.0); // side button
+    cv.rrect(cx, cy + hh - 30.0, 34.0, 6.0, 6.0, (185, 205, 228), 1.0); // home bar
 }
 fn shield(cv: &mut Canvas, cx: f32, cy: f32, s: f32, c: Col, inner: Col) {
     // smooth shield outline via sampled curve
@@ -280,10 +283,10 @@ fn sparkle(cv: &mut Canvas, cx: f32, cy: f32, s: f32, c: Col) {
 }
 
 fn obj_scene(cv: &mut Canvas, scene: usize, t: f32, lt: f32, ox: f32, oy: f32) {
-    let (cx, cy) = (540.0 + ox, 830.0 + oy);
+    let (cx, cy) = (540.0 + ox, 860.0 + oy);
     match scene {
         0 => { // phone + keyboard + flying letters + shadow app + eye
-            phone(cv, cx - 60.0, cy, 150.0, 300.0, (228, 240, 252));
+            phone(cv, cx - 60.0, cy, 138.0, 282.0, (228, 240, 252));
             for k in 0..4 { cv.circle(cx - 150.0 + k as f32 * 56.0, cy - 170.0, 15.0, INK, 1.0); }
             cv.rrect(cx - 60.0, cy - 105.0, 95.0, 13.0, 13.0, (185, 205, 228), 1.0);
             for r in 0..4 { for c in 0..5 {
@@ -441,66 +444,73 @@ fn obj_scene(cv: &mut Canvas, scene: usize, t: f32, lt: f32, ox: f32, oy: f32) {
     }
 }
 
-// ---------- soft rounded presenter (bottom-left zone) ----------
+// ---------- pixel-art presenter (bottom-left, below caption safe zone) ----------
+// Chunky pixel sprite (10px cells, hard edges) of our stickman: dark pointed
+// hood, big white face, dark body, coral shoes. Pointing arm to the right,
+// mouth opens with narration envelope, blink + mood brows. Top of sprite
+// ~y1460 so it never collides with the caption zone (y1250-1420).
+fn px(cv: &mut Canvas, gx: i32, gy: i32, w: i32, h: i32, c: Col) {
+    for y in gy..gy + h { for x in gx..gx + w { cv.blend(x, y, c, 1.0); } }
+}
 fn presenter(cv: &mut Canvas, t: f32, frame: usize, scene: usize, mouth_v: f32) {
-    let (bx, by) = (205.0, 1565.0); // center of presenter zone
-    let bob = (t * 3.2).sin() * 7.0;
-    // soft ground shadow
-    cv.ellipse(bx, by + 215.0, 105.0, 20.0, (150, 145, 165), 0.35);
-    // legs + rounded shoes
-    let step = if scene == 0 || scene == 6 { (t * 6.0).sin() * 12.0 } else { 0.0 };
-    cv.capsule(bx - 34.0, by + 118.0, bx - 38.0 + step, by + 192.0, 21.0, (84, 90, 112), 1.0);
-    cv.capsule(bx + 34.0, by + 118.0, bx + 38.0 - step, by + 192.0, 21.0, (84, 90, 112), 1.0);
-    cv.rrect(bx - 40.0 + step, by + 202.0, 38.0, 17.0, 17.0, CORAL, 1.0);
-    cv.rrect(bx + 40.0 - step, by + 202.0, 38.0, 17.0, 17.0, CORAL, 1.0);
-    // rounded bean body (hoodie)
-    cv.rrect(bx, by + 55.0 + bob, 82.0, 92.0, 70.0, DARK, 1.0);
-    cv.rrect(bx, by + 88.0 + bob, 46.0, 34.0, 30.0, (84, 90, 112), 1.0); // pocket
-    // left arm down (capsule) + hand
-    cv.capsule(bx - 78.0, by + 5.0 + bob, bx - 108.0, by + 92.0 + bob, 21.0, DARK, 1.0);
-    cv.circle(bx - 110.0, by + 100.0 + bob, 21.0, WHITE, 1.0);
-    // right arm: point or wave
-    if [0, 1, 2, 3, 5, 6].contains(&scene) {
-        let ay = by - 5.0 + bob + (t * 4.0).sin() * 9.0;
-        cv.capsule(bx + 78.0, by + 5.0 + bob, bx + 168.0, ay, 21.0, DARK, 1.0);
-        cv.circle(bx + 178.0, ay, 21.0, WHITE, 1.0);
+    let cell = 10i32;
+    let ox = 62i32;                 // sprite left edge
+    let bob = ((t * 3.2).sin() * 0.6).round() as i32; // 0/+-1 cell bob
+    let oy = 1452 + bob * cell;     // sprite top (hood tip)
+    let g = |cv: &mut Canvas, cx: i32, cy: i32, w: i32, h: i32, c: Col| {
+        px(cv, ox + cx * cell, oy + cy * cell, w * cell, h * cell, c);
+    };
+    // ground shadow (soft ellipse under pixel feet)
+    cv.ellipse(ox as f32 + 115.0, oy as f32 + 402.0, 115.0, 17.0, (150, 145, 165), 0.35);
+    // hood tip (stepped point)
+    g(cv, 11, 0, 2, 1, DARK); g(cv, 10, 1, 3, 1, DARK); g(cv, 9, 2, 4, 1, DARK);
+    // hood block with stepped corners
+    g(cv, 6, 3, 12, 1, DARK); g(cv, 4, 4, 16, 2, DARK);
+    g(cv, 3, 6, 18, 10, DARK); g(cv, 4, 16, 16, 1, DARK);
+    // white pixel face
+    g(cv, 6, 6, 12, 1, WHITE); g(cv, 5, 7, 14, 8, WHITE); g(cv, 6, 15, 12, 1, WHITE);
+    // eyes / blink
+    if frame % 105 < 3 {
+        g(cv, 7, 10, 3, 1, INK); g(cv, 14, 10, 3, 1, INK);
     } else {
-        let wy = by - 118.0 + bob + (t * 7.0).sin() * 14.0;
-        cv.capsule(bx + 78.0, by + 5.0 + bob, bx + 128.0, wy + 40.0, 21.0, DARK, 1.0);
-        cv.circle(bx + 132.0, wy + 28.0, 23.0, WHITE, 1.0);
-    }
-    // hood: big soft circle + rounded point
-    cv.circle(bx, by - 88.0 + bob, 96.0, DARK, 1.0);
-    cv.poly(&[(bx - 52.0, by - 150.0 + bob), (bx + 6.0, by - 228.0 + bob),
-              (bx + 58.0, by - 142.0 + bob)], DARK, 1.0);
-    cv.circle(bx + 6.0, by - 222.0 + bob, 17.0, DARK, 1.0);
-    // white round face
-    cv.circle(bx, by - 80.0 + bob, 74.0, WHITE, 1.0);
-    // eyes + blink
-    let blink = frame % 105 < 3;
-    if blink {
-        cv.capsule(bx - 42.0, by - 88.0 + bob, bx - 18.0, by - 88.0 + bob, 5.0, INK, 1.0);
-        cv.capsule(bx + 18.0, by - 88.0 + bob, bx + 42.0, by - 88.0 + bob, 5.0, INK, 1.0);
-    } else {
-        cv.ellipse(bx - 30.0, by - 90.0 + bob, 11.0, 15.0, INK, 1.0);
-        cv.ellipse(bx + 30.0, by - 90.0 + bob, 11.0, 15.0, INK, 1.0);
-        cv.circle(bx - 26.0, by - 96.0 + bob, 4.0, WHITE, 1.0);
-        cv.circle(bx + 34.0, by - 96.0 + bob, 4.0, WHITE, 1.0);
+        g(cv, 8, 9, 2, 3, INK); g(cv, 14, 9, 2, 3, INK);
+        g(cv, 9, 9, 1, 1, WHITE); g(cv, 15, 9, 1, 1, WHITE);
     }
     // mood brows
     if [0, 2, 3, 5].contains(&scene) {
-        cv.capsule(bx - 46.0, by - 122.0 + bob, bx - 16.0, by - 110.0 + bob, 6.0, INK, 1.0);
-        cv.capsule(bx + 46.0, by - 122.0 + bob, bx + 16.0, by - 110.0 + bob, 6.0, INK, 1.0);
-    }
-    // mouth from envelope (rounded)
-    if mouth_v > 0.08 {
-        cv.ellipse(bx, by - 42.0 + bob, 17.0, 7.0 + mouth_v * 17.0, (190, 95, 105), 1.0);
-    } else {
-        cv.capsule(bx - 16.0, by - 42.0 + bob, bx + 16.0, by - 42.0 + bob, 5.0, INK, 1.0);
+        g(cv, 7, 8, 3, 1, INK); g(cv, 14, 8, 3, 1, INK);
     }
     // cheeks
-    cv.ellipse(bx - 52.0, by - 58.0 + bob, 15.0, 10.0, PINK, 0.9);
-    cv.ellipse(bx + 52.0, by - 58.0 + bob, 15.0, 10.0, PINK, 0.9);
+    g(cv, 5, 12, 2, 1, PINK); g(cv, 17, 12, 2, 1, PINK);
+    // mouth synced to envelope (pixel rows)
+    if mouth_v > 0.08 {
+        let mh = if mouth_v > 0.55 { 3 } else if mouth_v > 0.3 { 2 } else { 1 };
+        g(cv, 10, 13, 4, mh, (190, 95, 105));
+    } else {
+        g(cv, 10, 13, 4, 1, INK);
+    }
+    // body (stepped trapezoid hoodie) + pocket
+    g(cv, 5, 17, 14, 2, DARK); g(cv, 4, 19, 16, 8, DARK); g(cv, 5, 27, 14, 1, DARK);
+    g(cv, 9, 23, 6, 3, (84, 90, 112));
+    // left arm down + white hand
+    g(cv, 2, 19, 3, 7, DARK); g(cv, 2, 26, 3, 2, WHITE);
+    // right arm: pointing (stepped diagonal) or waving
+    if [0, 1, 2, 3, 5, 6].contains(&scene) {
+        let lift = ((t * 4.0).sin() * 0.7).round() as i32;
+        g(cv, 19, 19 - lift, 3, 2, DARK);
+        g(cv, 21, 18 - lift, 3, 2, DARK);
+        g(cv, 23, 17 - lift, 3, 2, DARK);
+        g(cv, 26, 17 - lift, 2, 2, WHITE); // pointing hand
+    } else {
+        let wave = ((t * 7.0).sin() * 0.8).round() as i32;
+        g(cv, 19, 16, 3, 4, DARK);
+        g(cv, 21, 12 + wave, 3, 4, DARK);
+        g(cv, 21, 10 + wave, 3, 2, WHITE); // waving hand
+    }
+    // legs + coral pixel shoes (step when walking scenes)
+    let step = if scene == 0 || scene == 6 { ((t * 6.0).sin()).round() as i32 } else { 0 };
+    g(cv, 6, 28, 4, 8, (84, 90, 112)); g(cv, 14, 28, 4, 8, (84, 90, 112));
+    g(cv, 5 + step, 36, 6, 2, CORAL); g(cv, 13 - step, 36, 6, 2, CORAL);
 }
 
 // ---------- frame ----------
@@ -537,9 +547,9 @@ fn render_frame(d: &Data, tex: &mut Texter, bg: &[u8], frame: usize) -> Vec<u8> 
     let mut cv = Canvas { px: bg.to_vec() };
     // title zone (fixed): rounded marker underline pill
     for (i, s) in TITLE.iter().enumerate() {
-        tex.center(&mut cv, s, 540.0, 128.0 + i as f32 * 92.0, 74.0, INK, 0.5);
+        tex.center(&mut cv, s, 540.0, 308.0 + i as f32 * 84.0, 70.0, INK, 0.0);
     }
-    cv.rrect(540.0, 282.0, 215.0, 13.0, 13.0, YELLOW, 1.0);
+    cv.rrect(540.0, 452.0, 215.0, 13.0, 13.0, YELLOW, 1.0);
     // central object (slide-in + gentle float)
     let slide = if lt < 0.07 { (1.0 - ease(lt / 0.07)) * 460.0 } else { 0.0 };
     let floaty = (t * 1.8).sin() * 10.0;
@@ -547,15 +557,15 @@ fn render_frame(d: &Data, tex: &mut Texter, bg: &[u8], frame: usize) -> Vec<u8> 
     // counter scene 1
     if scene == 1 {
         let n = (lerp(0.0, 137.0, ease(clamp(lt * 1.6, 0.0, 1.0)))) as i32;
-        tex.center(&mut cv, &format!("{} perbaikan", n), 540.0, 1238.0, 60.0, INK, 0.5);
+        tex.center(&mut cv, &format!("{} perbaikan", n), 540.0, 1132.0, 56.0, INK, 0.0);
     }
     // plate label: soft white pill, soft shadow, no hard outline
     let plate = PLATES[scene];
-    let tw = tex.width(plate, 44.0, 0.5);
+    let tw = tex.width(plate, 42.0, 0.0);
     let pw = tw / 2.0 + 44.0;
-    cv.shadow_rrect(540.0, 1298.0, pw, 40.0, 40.0);
-    cv.rrect(540.0, 1298.0, pw, 40.0, 40.0, WHITE, 1.0);
-    tex.center(&mut cv, plate, 540.0, 1298.0, 44.0, INK, 0.5);
+    cv.shadow_rrect(540.0, 1212.0, pw, 38.0, 38.0);
+    cv.rrect(540.0, 1212.0, pw, 38.0, 38.0, WHITE, 1.0);
+    tex.center(&mut cv, plate, 540.0, 1212.0, 42.0, INK, 0.0);
     // presenter zone
     let mv = if frame < d.mouth.len() { d.mouth[frame] } else { 0.0 };
     presenter(&mut cv, t, frame, scene, mv);
@@ -568,19 +578,26 @@ fn render_frame(d: &Data, tex: &mut Texter, bg: &[u8], frame: usize) -> Vec<u8> 
         let toks: Vec<&str> = (a..=b).map(|k| d.words[k].3.as_str()).collect();
         let mut active = a;
         for k in a..=b { if d.words[k].0 <= t { active = k; } }
-        let px = 66.0;
-        let widths: Vec<f32> = toks.iter().map(|s| tex.width(s, px, 0.5)).collect();
-        let total: f32 = widths.iter().sum::<f32>() + 26.0 * (toks.len() - 1) as f32;
-        // shift right of presenter if needed, keep centered-ish
-        let cx = (540.0f32).max(430.0 + total / 2.0).min(1040.0 - total / 2.0);
+        // SAFE ZONE: fixed y=1362 (zone 1250-1420, above bottom 400px UI),
+        // center x=470 (slightly left, clear of right 150px button column).
+        let mut px = 72.0f32;
+        let mut widths: Vec<f32> = toks.iter().map(|s| tex.width(s, px, 0.0)).collect();
+        let mut total: f32 = widths.iter().sum::<f32>() + 24.0 * (toks.len() - 1) as f32;
+        while total > 790.0 && px > 54.0 {
+            px -= 4.0;
+            widths = toks.iter().map(|s| tex.width(s, px, 0.0)).collect();
+            total = widths.iter().sum::<f32>() + 24.0 * (toks.len() - 1) as f32;
+        }
+        let cx = 470.0f32;
+        let cy = 1362.0f32;
         let mut x = cx - total / 2.0;
         for (k, tok) in toks.iter().enumerate() {
             if a + k == active {
-                cv.rrect(x + widths[k] / 2.0, 1748.0, widths[k] / 2.0 + 20.0, 50.0, 50.0,
+                cv.rrect(x + widths[k] / 2.0, cy, widths[k] / 2.0 + 18.0, px * 0.72, px * 0.72,
                          if scene % 2 == 0 { PINK } else { YELLOW }, 1.0);
             }
-            tex.left(&mut cv, tok, x, 1748.0, px, INK, 0.5);
-            x += widths[k] + 26.0;
+            tex.left(&mut cv, tok, x, cy, px, INK, 0.0);
+            x += widths[k] + 24.0;
         }
     }
     cv.px
@@ -591,7 +608,7 @@ fn main() {
     let base = args.get(1).cloned().unwrap_or_else(|| ".".to_string());
     let d = load_data(&format!("{}/audio/timings.txt", base));
     let font_path = std::env::var("FONT_PATH")
-        .unwrap_or_else(|_| "/usr/share/fonts/truetype/quicksand/Quicksand-Bold.otf".to_string());
+        .unwrap_or_else(|_| "/usr/share/fonts/truetype/poppins/Poppins-ExtraBold.ttf".to_string());
     let font_bytes = std::fs::read(&font_path)
         .unwrap_or_else(|e| panic!("font {}: {}", font_path, e));
     let font = fontdue::Font::from_bytes(font_bytes, fontdue::FontSettings::default())
