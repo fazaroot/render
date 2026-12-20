@@ -1,4 +1,4 @@
-//! TEST25D v5 Presenter (Rust, cozy studio + voice/captions) - 2.5D proof-of-look for Faza Clips.
+//! TEST25D v5 Presenter (Rust, cozy studio + voice/captions, z-buffered) - 2.5D proof-of-look for Faza Clips.
 //! Flat 2D hooded stickman cutout inside a hand-painted-feel 3D animator's studio.
 //! Original design: warm cream/wood palette, arched window, plants, lanterns.
 //! Zero dependencies: own software rasterizer, PPM frames -> ffmpeg MP4.
@@ -62,17 +62,23 @@ fn rot_z(p: V3, a: f64) -> V3 {
 }
 
 // ---------- framebuffer ----------
-struct FB { w: usize, h: usize, px: Vec<Col> }
+struct FB { w: usize, h: usize, px: Vec<Col>, zbuf: Vec<f64>, zgate: Option<f64> }
 impl FB {
-    fn new(w: usize, h: usize, c: Col) -> Self { FB { w, h, px: vec![c; w * h] } }
+    fn new(w: usize, h: usize, c: Col) -> Self { FB { w, h, px: vec![c; w * h], zbuf: vec![0.0; w * h], zgate: None } } // zbuf stores inverse depth (1/z), larger = nearer
+    // presenter plane gate: skip pixels where scene geometry is nearer
+    fn gated(&self, idx: usize) -> bool {
+        match self.zgate { Some(g) => self.zbuf[idx] > 1.0 / (g - 0.01), None => false }
+    }
     fn set(&mut self, x: i32, y: i32, c: Col) {
         if x >= 0 && y >= 0 && (x as usize) < self.w && (y as usize) < self.h {
-            self.px[y as usize * self.w + x as usize] = c;
+            let idx = y as usize * self.w + x as usize;
+            if !self.gated(idx) { self.px[idx] = c; }
         }
     }
     fn blend(&mut self, x: i32, y: i32, c: Col, a: f64) {
         if x >= 0 && y >= 0 && (x as usize) < self.w && (y as usize) < self.h {
             let i = y as usize * self.w + x as usize;
+            if self.gated(i) { return; }
             for k in 0..3 {
                 self.px[i][k] = (self.px[i][k] as f64 * (1.0 - a) + c[k] as f64 * a) as u8;
             }
@@ -100,12 +106,98 @@ impl FB {
                         let xb = (pair[1].floor() as i32).min(self.w as i32 - 1);
                         if xb >= xa {
                             let row = y as usize * self.w;
-                            for x in xa..=xb { self.px[row + x as usize] = c; }
+                            for x in xa..=xb {
+                                let idx = row + x as usize;
+                                if !self.gated(idx) { self.px[idx] = c; }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+    // Depth-tested polygon: per-pixel interpolated camera depth. This is the
+    // temporal-stability fix: painter's-algorithm sort order flipped between
+    // near-equal-depth boxes frame to frame (curtain blocks, small props
+    // popping in/out as the camera creeps); a z-buffer cannot flip.
+    fn fill_poly_z(&mut self, pts: &[(f64, f64, f64)], c: Col) {
+        if pts.len() < 3 { return; }
+        let miny = pts.iter().map(|p| p.1).fold(f64::MAX, f64::min).floor() as i32;
+        let maxy = pts.iter().map(|p| p.1).fold(f64::MIN, f64::max).ceil() as i32;
+        for y in miny..=maxy {
+            if y < 0 || y as usize >= self.h { continue; }
+            let yc = y as f64 + 0.5;
+            // interpolate inverse depth: linear in screen space, unlike z
+            // itself (linear-z broke rug-vs-floor at grazing angles)
+            let mut xs: Vec<(f64, f64)> = Vec::new();
+            for i in 0..pts.len() {
+                let (x0, y0, z0) = pts[i];
+                let (x1, y1, z1) = pts[(i + 1) % pts.len()];
+                if (y0 <= yc && y1 > yc) || (y1 <= yc && y0 > yc) {
+                    let f = (yc - y0) / (y1 - y0);
+                    xs.push((x0 + f * (x1 - x0), 1.0 / z0 + f * (1.0 / z1 - 1.0 / z0)));
+                }
+            }
+            xs.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+            for pair in xs.chunks(2) {
+                if pair.len() == 2 {
+                    let (xa_f, za) = pair[0];
+                    let (xb_f, zb) = pair[1];
+                    let xa = (xa_f.ceil() as i32).max(0);
+                    let xb = (xb_f.floor() as i32).min(self.w as i32 - 1);
+                    if xb < xa { continue; }
+                    let span = (xb_f - xa_f).max(1e-9);
+                    let dz = (zb - za) / span;
+                    let mut z = za + dz * (xa as f64 + 0.5 - xa_f);
+                    let row = y as usize * self.w;
+                    for x in xa..=xb {
+                        let idx = row + x as usize;
+                        if z >= self.zbuf[idx] - 3e-6 {
+                            self.px[idx] = c;
+                            if z > self.zbuf[idx] { self.zbuf[idx] = z; }
+                        }
+                        z += dz;
+                    }
+                }
+            }
+        }
+    }
+    fn ellipse_z(&mut self, cx: f64, cy: f64, rx: f64, ry: f64, c: Col, z: f64) {
+        if rx <= 0.0 || ry <= 0.0 { return; }
+        let (y0, y1) = ((cy - ry).floor() as i32, (cy + ry).ceil() as i32);
+        for y in y0..=y1 {
+            if y < 0 || y as usize >= self.h { continue; }
+            let dy = (y as f64 + 0.5 - cy) / ry;
+            if dy.abs() >= 1.0 { continue; }
+            let half = rx * (1.0 - dy * dy).sqrt();
+            let (xa, xb) = (((cx - half).ceil() as i32).max(0), ((cx + half).floor() as i32).min(self.w as i32 - 1));
+            if xb >= xa {
+                let row = y as usize * self.w;
+                for x in xa..=xb {
+                    let idx = row + x as usize;
+                    let iz = 1.0 / z;
+                    if iz >= self.zbuf[idx] - 3e-6 {
+                        self.px[idx] = c;
+                        if iz > self.zbuf[idx] { self.zbuf[idx] = iz; }
+                    }
+                }
+            }
+        }
+    }
+    fn line_z(&mut self, p0: (f64, f64, f64), p1: (f64, f64, f64), wdt: f64, c: Col) {
+        let (dx, dy) = (p1.0 - p0.0, p1.1 - p0.1);
+        let d = (dx * dx + dy * dy).sqrt().max(0.001);
+        let (nx, ny) = (-dy / d * wdt / 2.0, dx / d * wdt / 2.0);
+        let steps = ((d / (wdt * 0.6)).ceil() as usize).clamp(1, 64);
+        for s in 0..steps {
+            let (fa, fb) = (s as f64 / steps as f64, (s + 1) as f64 / steps as f64);
+            let a = (p0.0 + dx * fa, p0.1 + dy * fa, p0.2 + (p1.2 - p0.2) * fa);
+            let b = (p0.0 + dx * fb, p0.1 + dy * fb, p0.2 + (p1.2 - p0.2) * fb);
+            self.fill_poly_z(&[(a.0 + nx, a.1 + ny, a.2), (b.0 + nx, b.1 + ny, b.2),
+                               (b.0 - nx, b.1 - ny, b.2), (a.0 - nx, a.1 - ny, a.2)], c);
+        }
+        self.ellipse_z(p0.0, p0.1, wdt / 2.0, wdt / 2.0, c, p0.2);
+        self.ellipse_z(p1.0, p1.1, wdt / 2.0, wdt / 2.0, c, p1.2);
     }
     fn disc(&mut self, cx: f64, cy: f64, r: f64, c: Col) {
         self.ellipse(cx, cy, r, r, c);
@@ -121,7 +213,10 @@ impl FB {
             let (xa, xb) = (((cx - half).ceil() as i32).max(0), ((cx + half).floor() as i32).min(self.w as i32 - 1));
             if xb >= xa {
                 let row = y as usize * self.w;
-                for x in xa..=xb { self.px[row + x as usize] = c; }
+                for x in xa..=xb {
+                    let idx = row + x as usize;
+                    if !self.gated(idx) { self.px[idx] = c; }
+                }
             }
         }
     }
@@ -150,8 +245,8 @@ impl FB {
 
 // ---------- scene items ----------
 enum Item {
-    Tri { layer: i32, depth: f64, pts: Vec<(f64, f64)>, col: Col },
-    Edge { layer: i32, depth: f64, p0: (f64, f64), p1: (f64, f64), w: f64 },
+    Tri { layer: i32, depth: f64, pts: Vec<(f64, f64, f64)>, col: Col },
+    Edge { layer: i32, depth: f64, p0: (f64, f64, f64), p1: (f64, f64, f64), w: f64 },
     Char { layer: i32, depth: f64 },
 }
 impl Item {
@@ -258,11 +353,16 @@ fn build_scene(t: f64) -> Scene {
                 if k == 0 { v += 90.0 * amber; } else if k == 1 { v += 45.0 * amber; }
                 v.min(255.0) as u8
             });
-            items.push(Item::Tri { layer: cur_layer(), depth, pts: f.iter().map(|i| proj[*i].0).collect(), col: c });
+            let bias = (cur_layer() + 30) as f64 * 0.0005;
+            items.push(Item::Tri { layer: cur_layer(), depth,
+                pts: f.iter().map(|i| (proj[*i].0.0, proj[*i].0.1, proj[*i].1 - bias)).collect(), col: c });
         }
         for (a, b) in edges {
+            let bias = (cur_layer() + 30) as f64 * 0.0005 + 0.004;
             items.push(Item::Edge { layer: cur_layer(), depth: proj[*a].1.max(proj[*b].1),
-                                    p0: proj[*a].0, p1: proj[*b].0, w: edge_w * SS as f64 });
+                                    p0: (proj[*a].0.0, proj[*a].0.1, proj[*a].1 - bias),
+                                    p1: (proj[*b].0.0, proj[*b].0.1, proj[*b].1 - bias),
+                                    w: edge_w * SS as f64 });
         }
     };
     macro_rules! add_box {
@@ -334,7 +434,9 @@ fn build_scene(t: f64) -> Scene {
         ($a:expr, $b:expr, $w:expr) => {{
             let (pa, za) = cam.project($a);
             let (pb, zb) = cam.project($b);
-            items.push(Item::Edge { layer: cur_layer(), depth: (za + zb) / 2.0, p0: pa, p1: pb, w: $w * SS as f64 });
+            let bias = (cur_layer() + 30) as f64 * 0.0005 + 0.004;
+            items.push(Item::Edge { layer: cur_layer(), depth: (za + zb) / 2.0,
+                                    p0: (pa.0, pa.1, za - bias), p1: (pb.0, pb.1, zb - bias), w: $w * SS as f64 });
         }};
     }
 
@@ -354,7 +456,7 @@ fn build_scene(t: f64) -> Scene {
                            [x0 + 1.849, 0.0, z0 + 0.919], [x0, 0.0, z0 + 0.919]];
             let proj: Vec<_> = corners.iter().map(|c| cam.project(*c)).collect();
             items.push(Item::Tri { layer: -30, depth: 1000.0 - gz as f64,
-                                   pts: proj.iter().map(|p| p.0).collect(), col });
+                                   pts: proj.iter().map(|p| (p.0.0, p.0.1, p.1)).collect(), col });
         }
     }
     set_layer(-29);
@@ -481,14 +583,46 @@ fn build_scene(t: f64) -> Scene {
     }
     add_box!([wx, 2.18, wz + 0.28], [5.1, 0.18, 0.55], wood, 0.0, 0.0, 5.0);
     set_layer(18);
-    // curtains (soft sage, wavy bottom via stacked boxes)
+    // Curtains: ONE continuous folded panel per side (shared grid vertices,
+    // fold stripes for shading, whole-panel sway growing toward the hem).
+    // The old stack of 6 independent boxes per side each swayed on its own
+    // phase and flipped paint order against each other -- the green blocks
+    // visibly shifted differently and flickered as the camera moved.
     for sgn in [-1.0, 1.0] {
-        for i in 0..6 {
-            let sway = 0.05 * (t * 1.1 + i as f64).sin();
-            add_box!([wx + sgn * (2.62 + 0.06 * (i % 2) as f64) + sway, 7.3 - i as f64 * 0.82, wz + 0.3],
-                     [0.62, 0.86, 0.12], if i % 2 == 0 { [150, 178, 140] } else { [138, 166, 130] },
-                     0.05, 0.0, 4.0);
+        let (cols, rows) = (7usize, 9usize);
+        let (y_top, y_bot) = (7.78, 2.82);
+        let sway = 0.055 * (t * 1.1 + sgn * 0.7).sin();
+        let mut verts: Vec<V3> = Vec::new();
+        for r in 0..=rows {
+            let fy = r as f64 / rows as f64; // 0 top -> 1 hem
+            let y = y_top + (y_bot - y_top) * fy;
+            for c in 0..=cols {
+                let fx = c as f64 / cols as f64; // 0 inner -> 1 outer
+                let x = wx + sgn * (2.30 + 0.68 * fx) + sway * fy * fy;
+                let fold = 0.085 * (fx * std::f64::consts::TAU * 2.5 + sgn).sin();
+                verts.push([x, y, wz + 0.30 + fold]);
+            }
         }
+        let stride = cols + 1;
+        let mut faces: Vec<[usize; 3]> = Vec::new();
+        let mut edges: Vec<(usize, usize)> = Vec::new();
+        for r in 0..rows {
+            for c in 0..cols {
+                let (a, b) = (r * stride + c, r * stride + c + 1);
+                let (d, e) = ((r + 1) * stride + c, (r + 1) * stride + c + 1);
+                faces.push([a, b, e]);
+                faces.push([a, e, d]);
+            }
+        }
+        for c in 0..cols {
+            edges.push((c, c + 1));
+            edges.push((rows * stride + c, rows * stride + c + 1));
+        }
+        for r in 0..rows {
+            edges.push((r * stride, (r + 1) * stride));
+            edges.push((r * stride + cols, (r + 1) * stride + cols));
+        }
+        add_mesh(&mut items, &verts, &faces, &edges, [146, 174, 136], 0.05, 4.0);
     }
     add_box!([wx, 7.95, wz + 0.3], [6.3, 0.12, 0.12], wood_dark, 0.0, 0.0, 4.0);
     // plant pots on the sill
@@ -658,7 +792,7 @@ fn build_scene(t: f64) -> Scene {
     add_box!([5.6, 1.55, 0.9], [0.14, 1.3, 0.14], [104, 76, 50], 0.0, 0.0, 4.0);
     for k in 0..14 {
         let a = k as f64 * 0.62;
-        let sway = 0.05 * (t * 1.3 + k as f64).sin();
+        let sway = 0.05 * (t * 1.3).sin() * (0.6 + 0.15 * (k % 4) as f64);
         add_disc!([5.6 + (0.75 + 0.2 * (k % 3) as f64) * a.cos() + sway,
                    2.45 + 0.42 * (k % 4) as f64, 0.9 + 0.5 * a.sin()],
                   0.42, 0.24, if k % 2 == 0 { [86, 158, 92] } else { [104, 176, 104] },
@@ -685,7 +819,7 @@ fn build_scene(t: f64) -> Scene {
         for rib in 0..3 {
             let ry2 = 6.35 + rib as f64 * 0.25;
             let rr = 0.08 + 0.44 * ((ry2 - 6.1) / 1.0 * std::f64::consts::PI).sin();
-            add_disc!([lx + sway, ry2, lz], rr, 0.035, [232, 190, 140], 0.6, 0.0, 0.0);
+            add_disc!([lx + sway, ry2, lz + rr + 0.02], rr, 0.035, [232, 190, 140], 0.6, 0.0, 0.0);
         }
         lamp_pts.push([lx + sway, 6.55, lz]);
     }
@@ -698,7 +832,7 @@ fn build_scene(t: f64) -> Scene {
             let p = [x0 + (x1 - x0) * f, 8.15 - sag * 4.0 * f * (1.0 - f), zz];
             if let Some(pr) = prev { add_line3!(pr, p, 2.5); }
             if i % 2 == 0 && i > 0 && i < n {
-                let tw = 0.75 + 0.25 * (t * 3.0 + i as f64 * 1.7).sin();
+                let tw = 0.88 + 0.12 * (t * 3.0 + i as f64 * 1.7).sin();
                 add_disc!([p[0], p[1] - 0.14, p[2]], 0.085, 0.11, [255, 224, 150], tw, 0.0, 2.0);
             }
             prev = Some(p);
@@ -709,13 +843,13 @@ fn build_scene(t: f64) -> Scene {
         add_lathe!([cx0, 8.35, cz0], &[(0.3, 0.0), (0.42, 0.45)], [170, 110, 80], 0.05, 5.0);
         for k in 0..10 {
             let a = k as f64 * 0.75;
-            let sway = 0.06 * (t * 1.2 + k as f64).sin();
+            let sway = 0.06 * (t * 1.2 + cx0).sin();
             add_disc!([cx0 + 0.65 * a.cos() + sway, 8.15 - 0.35 * (k % 4) as f64, cz0 + 0.3 * a.sin()],
                       0.34, 0.19, if k % 2 == 0 { [80, 150, 88] } else { [98, 170, 100] },
                       0.2, a + 0.8, 4.0);
         }
         for s in 0..4 {
-            let sway = 0.08 * (t * 1.1 + s as f64).sin();
+            let sway = 0.08 * (t * 1.1 + cx0).sin() * (0.4 + 0.2 * s as f64);
             add_disc!([cx0 + 0.3 + sway, 7.7 - s as f64 * 0.55, cz0 + 0.15],
                       0.24, 0.14, [90, 162, 96], 0.2, 1.1, 3.0);
         }
@@ -1062,13 +1196,20 @@ fn render_frame(idx: usize) -> Vec<u8> {
             for x in 0..W * SS { fb.px[y * W * SS + x] = c; }
         }
     }
+    // Stable sort: layer, then depth; equal keys keep creation order every
+    // frame. Visibility itself is decided per-pixel by the z-buffer, so
+    // near-equal-depth objects can no longer flip paint order and flicker.
     scene.items.sort_by(|a, b| a.layer().cmp(&b.layer())
         .then(b.depth().partial_cmp(&a.depth()).unwrap()));
     for item in &scene.items {
         match item {
-            Item::Tri { pts, col, .. } => fb.fill_poly(pts, *col),
-            Item::Edge { p0, p1, w, .. } => fb.line(*p0, *p1, *w, INK),
-            Item::Char { .. } => draw_presenter(&mut fb, scene.t, scene.feet, scene.char_h),
+            Item::Tri { pts, col, .. } => fb.fill_poly_z(pts, *col),
+            Item::Edge { p0, p1, w, .. } => fb.line_z(*p0, *p1, *w, INK),
+            Item::Char { depth, .. } => {
+                fb.zgate = Some(depth - 0.025);
+                draw_presenter(&mut fb, scene.t, scene.feet, scene.char_h);
+                fb.zgate = None;
+            }
         }
     }
     // glow (additive radial falloff, bounding boxes only) + vignette
