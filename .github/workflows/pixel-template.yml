@@ -16,7 +16,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-quicksand fonts-nunito || sudo apt-get install -y -qq ffmpeg fonts-quicksand
           fc-list | grep -iE "quicksand|nunito" | head -5
-          FONT=$(fc-list | grep -iE "Quicksand.*Bold|Nunito.*(Bold|ExtraBold)" | head -1 | cut -d: -f1)
+          FONT=$(fc-list | grep -i "Quicksand" | grep -i "Bold" | grep -vi "italic" | head -1 | cut -d: -f1); [ -z "$FONT" ] && FONT=$(fc-list | grep -iE "Nunito.*(ExtraBold|Bold)" | grep -vi "italic" | head -1 | cut -d: -f1)
           echo "FONT_PATH=$FONT" >> "$GITHUB_ENV"
           echo "using font: $FONT"
       - uses: actions/setup-python@v5
