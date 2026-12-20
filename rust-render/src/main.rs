@@ -922,7 +922,15 @@ fn draw_presenter(fb: &mut FB, t: f64, feet: (f64, f64), height_px: f64) {
          smooth(2.2, 2.7, t))
     };
     let lean = -4.0 * react + 2.0 * point;
-    let p = |x: f64, y: f64| (cx + (x + lean * y / 100.0) * u, base - (y + bob) * u);
+    // Grounding: idle bob / react crouch move the UPPER body only. The
+    // weight fades to zero at hip height and below, so the legs and shoe
+    // soles stay planted on the floor plane instead of hovering with the
+    // whole-body bob (the old code lifted the feet by up to ~1.6 units).
+    let crouch = 2.5 * react;
+    let p = |x: f64, y: f64| {
+        let w = ((y - 32.0) / 28.0).clamp(0.0, 1.0);
+        (cx + (x + lean * y / 100.0) * u, base - (y + (bob - crouch) * w) * u)
+    };
     let lw = (1.6 * u).max(3.0);
     let skin = [242, 196, 160];
     let hood = [38, 52, 92];
@@ -934,22 +942,61 @@ fn draw_presenter(fb: &mut FB, t: f64, feet: (f64, f64), height_px: f64) {
         let a = i as f64 / 70.0 * std::f64::consts::TAU;
         fb.blend((halo.0 + 30.0 * u * a.cos()) as i32, (halo.1 + 42.0 * u * a.sin()) as i32, [255, 190, 110], 0.35);
     }
-    // contact shadow
-    let sw = height_px * 0.34;
-    for y in (feet.1 - sw * 0.16) as i32..=(feet.1 + sw * 0.16) as i32 {
-        for x in (feet.0 - sw) as i32..=(feet.0 + sw) as i32 {
-            let dx = (x as f64 - feet.0) / sw;
-            let dy = (y as f64 - feet.1) / (sw * 0.16);
-            let d2 = dx * dx + dy * dy;
-            if d2 < 1.0 { fb.blend(x, y, [70, 42, 26], 0.42 * (1.0 - d2)); }
+    // Stance: feet planted on the floor plane (sole = y 0 in local units).
+    // React widens the stance, point shifts weight onto the right foot;
+    // both feet stay on the plane through the step-back slide.
+    let foot_l = -8.0 - 2.0 * react - 0.5 * point;
+    let foot_r = 8.0 + 5.0 * react + 1.5 * point;
+    // Contact shadow: soft ambient pool offset left/down (window light
+    // comes from back-right) plus a tight dark ellipse directly under each
+    // shoe. The old single wide, faint ellipse read as no shadow at all,
+    // which is what made the feet look like they were floating.
+    let shadow = |fb: &mut FB, scx: f64, scy: f64, rx: f64, ry: f64, a_max: f64| {
+        for y in (scy - ry) as i32..=(scy + ry) as i32 {
+            for x in (scx - rx) as i32..=(scx + rx) as i32 {
+                let dx = (x as f64 - scx) / rx;
+                let dy = (y as f64 - scy) / ry;
+                let d2 = dx * dx + dy * dy;
+                if d2 < 1.0 { fb.blend(x, y, [62, 36, 20], a_max * (1.0 - d2).powf(0.7)); }
+            }
         }
+    };
+    // Shadow pool sits mostly BEHIND the shoes on screen (floor farther
+    // from camera): below the sole line it would be hidden by the caption
+    // pill. Drawn WITHOUT the presenter depth gate: the gate is a vertical
+    // plane at the character's depth, so it diagonally clipped the shadow
+    // where the floor plane runs nearer than that plane (right side at
+    // this camera angle) — a key reason the feet looked ungrounded.
+    // Foreground furniture is drawn after the character and still
+    // occludes the shadow correctly.
+    let saved_gate = fb.zgate.take();
+    shadow(fb, cx - 4.0 * u, base - 0.8 * u, 22.0 * u, 4.6 * u, 0.45);
+    for fx in [foot_l, foot_r] {
+        let c = p(fx + 0.5, 0.0);
+        shadow(fb, c.0, base - 0.3 * u, 10.0 * u, 2.8 * u, 0.65);
     }
-    for sgn in [-1.0, 1.0] {
+    fb.zgate = saved_gate;
+    for (sgn, fx) in [(-1.0, foot_l), (1.0, foot_r)] {
         let hip = p(6.0 * sgn, 34.0);
-        let foot = p(8.0 * sgn + if sgn > 0.0 { 5.0 * react } else { 0.0 }, 3.0);
-        fb.line(hip, foot, 7.0 * u, pants);
-        fb.ellipse(foot.0 + 0.5 * u, foot.1, 6.5 * u, 2.6 * u, [235, 235, 240]);
-        fb.ellipse_outline(foot.0 + 0.5 * u, foot.1, 6.5 * u, 2.6 * u, lw, INK);
+        let ankle = p(fx, 5.8);
+        fb.line(hip, ankle, 7.0 * u, pants);
+        // shoe with a FLAT sole sitting exactly on the floor plane (local
+        // y = 0); the old ellipse shoe bottomed out above the plane and
+        // bobbed with the body. Dark sole strip sells the contact.
+        let shoe: Vec<(f64, f64)> = [(-6.5, 0.0), (7.5, 0.0), (8.0, 1.6), (6.0, 4.2),
+                                     (1.5, 6.2), (-3.6, 5.8), (-6.4, 3.0)]
+            .iter().map(|(dx, dy)| p(fx + dx, *dy)).collect();
+        fb.fill_poly(&shoe, [235, 235, 240]);
+        let sole: Vec<(f64, f64)> = [(-6.5, 0.0), (7.5, 0.0), (7.8, 1.0), (-6.4, 1.0)]
+            .iter().map(|(dx, dy)| p(fx + dx, *dy)).collect();
+        fb.fill_poly(&sole, [92, 58, 40]);
+        // outline the upper chain; sole stroke inset so its lower edge
+        // lands exactly on the floor plane, never below it
+        for i in 1..shoe.len() {
+            fb.line(shoe[i], shoe[(i + 1) % shoe.len()], lw * 0.75, INK);
+        }
+        let inset = lw * 0.75 / (2.0 * u);
+        fb.line(p(fx - 6.5, inset), p(fx + 7.5, inset), lw * 0.75, INK);
     }
     let torso = vec![p(-15.0, 62.0), p(15.0, 62.0), p(12.0, 32.0), p(-12.0, 32.0)];
     fb.fill_poly(&torso, body);
