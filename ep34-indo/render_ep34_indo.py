@@ -327,7 +327,7 @@ def s6_update(img, t, ox, drift):
         rr(d, [bx+30, y, bx+bw-30, y+112], 22,
            fill=mix((240, 242, 244), (214, 246, 226), hi), outline=INK, width=6)
         gear(d, bx+92, y+56, 34, 8, t*0.8+i, c, (250, 250, 248))
-        text(d, bx+150, y+57, label, 54 if len(label) < 8 else (44 if len(label) < 12 else 26), fill=(40, 48, 56), anchor="lm")
+        text(d, bx+150, y+57, label, 54 if len(label) < 8 else (44 if len(label) < 12 else 22), fill=(40, 48, 56), anchor="lm")
         if i < 2: text(d, bx+bw-66, y+57, ">", 58, fill=(150, 158, 168))
     prog = seg(t, 39.6, 41.6)
     bx2, by2, bw2 = ox + drift*0.7 + 540, 860, 450
