@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""EP34 INDO narration: mamang-style character voice from stock Edge TTS
-id-ID-ArdiNeural, pitch -35Hz, rate -8% (elderly authoritative storyteller
-character; NOT a clone of any real person). Then faster-whisper (base, id)
-word alignment + RMS mouth envelope -> audio/timings.txt for the renderer.
+"""EP34 INDO narration: Dracin C voice (user pick 2026-12-20) - dramatic
+Chinese-drama dub narrator style, stock Edge TTS id-ID-ArdiNeural,
+rate +8%, pitch -10Hz, heavy dramatic pauses via punctuation,
+loudnorm -16 LUFS. NOT a clone of any real person. Then faster-whisper
+(base, id) word alignment + RMS mouth envelope -> audio/timings.txt.
 Run with kit venv python (has faster_whisper, soundfile, numpy)."""
 import difflib, json, os, re, subprocess, wave
 import numpy as np
@@ -11,28 +12,28 @@ import soundfile as sf
 BASE = os.path.dirname(os.path.abspath(__file__))
 import shutil
 EDGE = shutil.which("edge-tts") or os.path.expanduser("~/workspace/globalreach-cyber/ig-ep01/.venv/bin/edge-tts")
-VOICE, PITCH, RATE = "id-ID-ArdiNeural", "-35Hz", "-4%"
+VOICE, PITCH, RATE = "id-ID-ArdiNeural", "-10Hz", "+8%"
 
 # display script (captions) / spoken script (numbers spelled for TTS)
 DISPLAY = [
- "Aplikasi di iPhone kamu bisa merekam setiap password yang kamu ketik.",
+ "Aplikasi di iPhone kamu bisa merekam setiap password yang kamu ketik!",
  "Apple baru menambalnya di iOS 27.3, bersama 136 perbaikan keamanan lainnya.",
  "Celah ini membuat aplikasi mencatat ketikanmu, bahkan di kolom password yang aman. CVE-2026-145401.",
  "Celah lain bisa memberi aplikasi akses root: kendali penuh atas ponsel.",
  "Jujur saja: Apple melaporkan belum ada serangan memakai celah ini. Ini penambalan lebih awal.",
  "Tapi rinciannya sudah publik. Ponsel yang belum diperbarui tetap berlubang, dan satu exploit publik masih menunggu tambalannya.",
  "Pengaturan, Umum, Pembaruan Perangkat Lunak. iPhone 11 ke atas bisa memasangnya.",
- "Perbarui malam ini, dan bantu orang tuamu memperbarui ponsel mereka.",
+ "Perbarui malam ini juga, dan bantu orang tuamu memperbarui ponsel mereka!",
 ]
 SPOKEN = [
- "Aplikasi di iPhone kamu bisa merekam setiap password yang kamu ketik.",
- "Apple baru menambalnya di iOS dua puluh tujuh koma tiga, bersama seratus tiga puluh enam perbaikan keamanan lainnya.",
- "Celah ini membuat aplikasi mencatat ketikanmu, bahkan di kolom password yang aman. C V E dua ribu dua puluh enam, satu empat lima empat nol satu.",
- "Celah lain bisa memberi aplikasi akses root: kendali penuh atas ponsel.",
- "Jujur saja: Apple melaporkan belum ada serangan memakai celah ini. Ini penambalan lebih awal.",
- "Tapi rinciannya sudah publik. Ponsel yang belum diperbarui tetap berlubang, dan satu exploit publik masih menunggu tambalannya.",
- "Pengaturan, Umum, Pembaruan Perangkat Lunak. iPhone sebelas ke atas bisa memasangnya.",
- "Perbarui malam ini, dan bantu orang tuamu memperbarui ponsel mereka.",
+ "Dengar baik-baik! Aplikasi di iPhone kamu... bisa merekam, setiap password, yang kamu ketik!",
+ "Apple... baru menambalnya, di iOS dua puluh tujuh koma tiga! Bersama seratus tiga puluh enam perbaikan keamanan lainnya!",
+ "Celah ini... membuat aplikasi mencatat ketikanmu! Bahkan... di kolom password yang aman! C V E dua ribu dua puluh enam, satu empat lima empat nol satu!",
+ "Celah lain... bisa memberi aplikasi akses root! Kendali penuh... atas ponsel!",
+ "Jujur saja! Apple melaporkan... belum ada serangan memakai celah ini. Ini... penambalan lebih awal!",
+ "Tapi... rinciannya sudah publik! Ponsel yang belum diperbarui... tetap berlubang! Dan satu exploit publik... masih menunggu tambalannya!",
+ "Pengaturan... Umum... Pembaruan Perangkat Lunak! iPhone sebelas ke atas... bisa memasangnya!",
+ "Perbarui... malam ini juga! Dan bantu orang tuamu... memperbarui ponsel mereka!",
 ]
 json.dump(DISPLAY, open(f"{BASE}/script_id.json", "w"), indent=1, ensure_ascii=False)
 
@@ -47,9 +48,7 @@ for i, text in enumerate(SPOKEN):
     wav = f"{BASE}/line_{i:02d}.wav"
     # warmth: gentle low-shelf lift + slight presence cut, loudness normalize-ish
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", mp3,
-                    "-af", "equalizer=f=180:width_type=o:width=2:g=4,"
-                           "equalizer=f=6000:width_type=o:width=2:g=-2,"
-                           "loudnorm=I=-16:TP=-1.5:LRA=11",
+                    "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
                     "-ar", str(SR), "-ac", "1", wav], check=True)
     s, sr = sf.read(wav)
     s = s.astype(np.float32)
