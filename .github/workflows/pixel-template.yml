@@ -11,11 +11,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Install system deps + Poppins font
+      - name: Install system deps + Courier Prime font
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
-                    FONT="$GITHUB_WORKSPACE/pixel-template/fonts/Poppins-ExtraBold.ttf"
+                    FONT="$GITHUB_WORKSPACE/pixel-template/fonts/CourierPrime-Bold.ttf"
           echo "FONT_PATH=$FONT" >> "$GITHUB_ENV"
           echo "using font: $FONT"
       - uses: actions/setup-python@v5
