@@ -1,0 +1,47 @@
+name: APK Penipuan render (Rust)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "apk-penipuan/**"
+      - ".github/workflows/apk-penipuan.yml"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg + pixel font (Press Start 2P, SIL OFL 1.1)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          curl -sL -o apk-penipuan/fonts/PressStart2P-Regular.ttf \
+            https://github.com/google/fonts/raw/main/ofl/pressstart2p/PressStart2P-Regular.ttf
+          curl -sL -o apk-penipuan/fonts/PressStart2P-OFL.txt \
+            https://github.com/google/fonts/raw/main/ofl/pressstart2p/OFL.txt
+          ls -la apk-penipuan/fonts/
+          echo "FONT_PATH=$GITHUB_WORKSPACE/apk-penipuan/fonts/CourierPrime-Bold.ttf" >> "$GITHUB_ENV"
+          echo "PIXEL_FONT_PATH=$GITHUB_WORKSPACE/apk-penipuan/fonts/PressStart2P-Regular.ttf" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install python deps (TTS/alignment prep only)
+        run: pip install -q pillow numpy soundfile edge-tts faster-whisper
+      - name: Narration (Dracin C stock voice) + alignment
+        working-directory: apk-penipuan
+        run: python audio/narrate_align.py
+      - name: Build Rust renderer
+        working-directory: apk-penipuan/rust
+        run: cargo build --release
+      - name: Render + encode (Rust pipes rawvideo to ffmpeg)
+        working-directory: apk-penipuan
+        run: |
+          ./rust/target/release/soft-render .
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 APK_PENIPUAN_1080x1920.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-penipuan
+          path: |
+            apk-penipuan/APK_PENIPUAN_1080x1920.mp4
+            apk-penipuan/caption.txt
+          retention-days: 14
