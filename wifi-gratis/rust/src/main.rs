@@ -231,10 +231,10 @@ fn load_data(path: &str) -> Data {
 }
 
 const TITLE: [&str; 2] = ["WIFI GRATIS", "AMAN NGGAK?"];
-const PLATES: [&str; 9] = ["tanya dulu ya", "orang asing bisa dengar",
-    "penipu lihat apa?", "wifi palsu namanya mirip", "nggak boleh pakai?",
-    "hiburan boleh, bank jangan", "biar aman gimana?",
-    "data sendiri buat bank", "hiburan wifi, uang data sendiri"];
+const PLATES: [&str; 9] = ["tanya dulu", "bisa didengar asing",
+    "lihat apa?", "wifi palsu mirip", "boleh pakai?",
+    "bank jangan", "aman gimana?",
+    "data sendiri", "uang data sendiri"];
 
 // ---------- soft central objects (box center 540,830) ----------
 fn phone(cv: &mut Canvas, cx: f32, cy: f32, hw: f32, hh: f32, screen: Col) {
