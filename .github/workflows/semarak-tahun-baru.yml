@@ -1,0 +1,47 @@
+name: Semarak Tahun Baru render (Rust)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "semarak-tahun-baru/**"
+      - ".github/workflows/semarak-tahun-baru.yml"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg + pixel font (Press Start 2P, SIL OFL 1.1)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          curl -sL -o semarak-tahun-baru/fonts/PressStart2P-Regular.ttf \
+            https://github.com/google/fonts/raw/main/ofl/pressstart2p/PressStart2P-Regular.ttf
+          curl -sL -o semarak-tahun-baru/fonts/PressStart2P-OFL.txt \
+            https://github.com/google/fonts/raw/main/ofl/pressstart2p/OFL.txt
+          ls -la semarak-tahun-baru/fonts/
+          echo "FONT_PATH=$GITHUB_WORKSPACE/semarak-tahun-baru/fonts/CourierPrime-Bold.ttf" >> "$GITHUB_ENV"
+          echo "PIXEL_FONT_PATH=$GITHUB_WORKSPACE/semarak-tahun-baru/fonts/PressStart2P-Regular.ttf" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install python deps (TTS/alignment prep only)
+        run: pip install -q pillow numpy soundfile edge-tts faster-whisper
+      - name: Narration (Dracin C stock voice) + alignment
+        working-directory: semarak-tahun-baru
+        run: python audio/narrate_align.py
+      - name: Build Rust renderer
+        working-directory: semarak-tahun-baru/rust
+        run: cargo build --release
+      - name: Render + encode (Rust pipes rawvideo to ffmpeg)
+        working-directory: semarak-tahun-baru
+        run: |
+          ./rust/target/release/soft-render .
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 SEMARAK_TAHUN_BARU_1080x1920.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: semarak-tahun-baru
+          path: |
+            semarak-tahun-baru/SEMARAK_TAHUN_BARU_1080x1920.mp4
+            semarak-tahun-baru/caption.txt
+          retention-days: 14
