@@ -12,7 +12,7 @@ import soundfile as sf
 BASE = os.path.dirname(os.path.abspath(__file__))
 import shutil
 EDGE = shutil.which("edge-tts") or os.path.expanduser("~/workspace/globalreach-cyber/ig-ep01/.venv/bin/edge-tts")
-VOICE, PITCH, RATE = "id-ID-ArdiNeural", "-10Hz", "+8%"
+VOICE, PITCH, RATE = "id-ID-ArdiNeural", "+0Hz", "+0%"
 
 # display script (captions) / spoken script (numbers spelled for TTS)
 DISPLAY = [
@@ -26,14 +26,14 @@ DISPLAY = [
  "Tahun baru, aman baru. Selamat tahun baru, jaga keluarga kita!",
 ]
 SPOKEN = [
- "Tahun baru... aman baru! Sambut tahun baru... dengan akun yang lebih aman!",
- "Ganti kata sandi lamamu! Jangan memakai... tanggal lahir!",
- "Aktifkan verifikasi dua langkah... di semua akun pentingmu!",
- "Waspada! Hadiah akhir tahun palsu! Penipu... juga ikut merayakan!",
- "Jangan klik tautan hadiah mencurigakan! Jangan berikan... kode O T P!",
- "Cadangkan foto keluarga! Kenangan... tidak dapat diulang.",
- "Ikuti semarak tahun baru! Check-in setiap hari... rayakan dengan aman!",
- "Tahun baru... aman baru! Selamat tahun baru! Jaga... keluarga kita!",
+ "Tahun baru, aman baru! Sambut tahun baru dengan akun yang lebih aman.",
+ "Ganti kata sandi lamamu. Jangan memakai tanggal lahir!",
+ "Aktifkan verifikasi dua langkah di semua akun pentingmu.",
+ "Waspada hadiah akhir tahun palsu. Penipu juga ikut merayakan!",
+ "Jangan klik tautan hadiah mencurigakan. Jangan berikan kode O T P!",
+ "Cadangkan foto keluarga. Kenangan tidak dapat diulang.",
+ "Ikuti semarak tahun baru. Check-in setiap hari, rayakan dengan aman!",
+ "Tahun baru, aman baru. Selamat tahun baru, jaga keluarga kita!",
 ]
 json.dump(DISPLAY, open(f"{BASE}/script_id.json", "w"), indent=1, ensure_ascii=False)
 
