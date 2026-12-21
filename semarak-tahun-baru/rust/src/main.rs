@@ -230,7 +230,7 @@ fn load_data(path: &str) -> Data {
     Data { words, mouth, dur, scenes, groups }
 }
 
-const TITLE: [&str; 2] = ["iphone: aplikasi bisa", "merekam password kamu"];
+const TITLE: [&str; 2] = ["TAHUN BARU", "AMAN BARU"];
 const PLATES: [&str; 8] = ["semarak tahun baru", "ganti kata sandi",
     "verifikasi dua langkah", "hadiah palsu!", "jangan berikan otp",
     "cadangkan foto keluarga", "check-in setiap hari", "selamat tahun baru"];
@@ -558,8 +558,8 @@ fn render_frame(d: &Data, tex: &mut Texter, pix: &mut Texter, bg: &[u8], frame: 
     let mut cv = Canvas { px: bg.to_vec(), tr: None };
     for (i, s) in TITLE.iter().enumerate() {
         let y = 330.0 + i as f32 * 78.0;
-        pix.left(&mut cv, s, 116.0, y + 6.0, 46.0, CORAL, 2.0);
-        pix.left(&mut cv, s, 110.0, y, 46.0, INK, 2.0);
+        pix.left(&mut cv, s, 116.0, y + 6.0, 40.0, CORAL, 2.0);
+        pix.left(&mut cv, s, 110.0, y, 40.0, INK, 2.0);
     }
     let mut grp = None;
     for (a, b) in &d.groups {
