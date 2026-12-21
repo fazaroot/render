@@ -234,9 +234,7 @@ const TITLE: [&str; 2] = ["WIFI GRATIS", "AMAN NGGAK?"];
 const PLATES: [&str; 9] = ["tanya dulu ya", "orang asing bisa dengar",
     "penipu lihat apa?", "wifi palsu namanya mirip", "nggak boleh pakai?",
     "hiburan boleh, bank jangan", "biar aman gimana?",
-    "data sendiri buat bank", "hiburan wifi, uang data sendiri"] = ["belum tentu anak anda", "wajah dan suara ditiru",
-    "darurat? minta transfer", "gambar buram, mulut aneh", "tanda bahaya",
-    "telepon nomor lama", "kata sandi keluarga", "periksa dulu, baru percaya"];
+    "data sendiri buat bank", "hiburan wifi, uang data sendiri"];
 
 // ---------- soft central objects (box center 540,830) ----------
 fn phone(cv: &mut Canvas, cx: f32, cy: f32, hw: f32, hh: f32, screen: Col) {
