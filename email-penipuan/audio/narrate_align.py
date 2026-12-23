@@ -3,7 +3,7 @@
 rate +0%, pitch +0Hz, loudnorm -16 LUFS. Then faster-whisper
 (base, id) word alignment + RMS mouth envelope -> audio/timings.txt.
 Run with kit venv python (has faster_whisper, soundfile, numpy)."""
-import difflib, json, os, re, subprocess, wave
+import difflib, json, os, re, subprocess, time, wave
 import numpy as np
 import soundfile as sf
 
@@ -34,9 +34,16 @@ GAP, LEAD, TAIL = 0.35, 0.6, 0.9
 parts, lines, t = [], [], 0.0
 for i, text in enumerate(SPOKEN):
     mp3 = f"{BASE}/line_{i:02d}.mp3"
-    subprocess.run([EDGE, "--voice", VOICE, f"--pitch={PITCH}", f"--rate={RATE}",
-                    "--text", text, "--write-media", mp3], check=True,
-                   capture_output=True)
+    for attempt in range(5):
+        r = subprocess.run([EDGE, "--voice", VOICE, f"--pitch={PITCH}", f"--rate={RATE}",
+                        "--text", text, "--write-media", mp3],
+                       capture_output=True)
+        if r.returncode == 0 and os.path.getsize(mp3) > 1000:
+            break
+        print("edge-tts retry", i, attempt, r.stderr.decode(errors="replace")[-200:])
+        time.sleep(8 * (attempt + 1))
+    else:
+        raise RuntimeError(f"edge-tts failed line {i}")
     wav = f"{BASE}/line_{i:02d}.wav"
     # warmth: gentle low-shelf lift + slight presence cut, loudness normalize-ish
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", mp3,
