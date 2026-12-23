@@ -491,8 +491,9 @@ fn obj_scene(cv: &mut Canvas, scene: usize, t: f32, lt: f32, ox: f32, oy: f32) {
     let (cx, cy) = (540.0 + ox, 860.0 + oy);
     match scene {
         0 => { // incoming call claiming to be bank
-            phone(cv, cx, cy, 195.0, 345.0, (238, 243, 252));
-            face(cv, cx, cy - 150.0, 92.0, (255, 214, 178), true);
+            let vib = (t * 38.0).sin() * 3.5;
+            phone(cv, cx + vib, cy, 195.0, 345.0, (238, 243, 252));
+            face(cv, cx + vib, cy - 150.0, 92.0, (255, 214, 178), true);
             handset(cv, cx, cy + 95.0, 105.0, (110, 200, 155), false);
             let ring = ((t * 3.0).sin() * 10.0).abs();
             sparkle(cv, cx - 320.0 - ring, cy - 300.0, 22.0, GOLD);
@@ -532,16 +533,16 @@ fn obj_scene(cv: &mut Canvas, scene: usize, t: f32, lt: f32, ox: f32, oy: f32) {
             for i in 0..4 {
                 cv.circle(cx - 330.0 + i as f32 * 68.0, cy - 120.0, 26.0, GOLD, 1.0);
             }
-            key_icon(cv, cx - 230.0, cy + 110.0, 120.0, CORAL);
+            key_icon(cv, cx - 230.0, cy + 110.0 + (t * 2.2).sin() * 10.0, 120.0, CORAL);
             face(cv, cx + 290.0, cy - 170.0, 105.0, (255, 214, 178), true);
             arrow(cv, cx - 10.0, cy + 110.0, cx + 165.0, cy - 60.0, CORAL);
             cv.circle(cx + 290.0, cy + 190.0, 76.0, GOLD, 1.0);
         }
         5 => { // account drained, OTP is house key
             key_icon(cv, cx - 280.0, cy - 250.0, 140.0, GOLD);
-            coin(cv, cx - 260.0, cy + 40.0, 82.0);
-            coin(cv, cx - 110.0, cy + 150.0, 64.0);
-            coin(cv, cx + 40.0, cy + 60.0, 54.0);
+            coin(cv, cx - 260.0, cy + 40.0 + (t * 2.6).sin() * 14.0, 82.0);
+            coin(cv, cx - 110.0, cy + 150.0 + (t * 2.6 + 1.4).sin() * 14.0, 64.0);
+            coin(cv, cx + 40.0, cy + 60.0 + (t * 2.6 + 2.8).sin() * 14.0, 54.0);
             arrow(cv, cx - 180.0, cy + 280.0, cx + 220.0, cy + 280.0, CORAL);
             face(cv, cx + 320.0, cy - 140.0, 110.0, (255, 214, 178), true);
             coin(cv, cx + 320.0, cy + 60.0, 60.0);
@@ -561,7 +562,7 @@ fn obj_scene(cv: &mut Canvas, scene: usize, t: f32, lt: f32, ox: f32, oy: f32) {
             bank_building(cv, cx + 300.0, cy + 90.0, 175.0);
             check(cv, cx + 300.0, cy - 250.0, 74.0, (110, 200, 155));
         }
-        _ => { shield(cv, cx, cy - 110.0, 230.0, (110, 200, 155), (165, 228, 195));
+        _ => { shield(cv, cx, cy - 110.0 + (t * 1.8).sin() * 8.0, 230.0 + (t * 1.8).sin() * 6.0, (110, 200, 155), (165, 228, 195));
                key_icon(cv, cx, cy - 110.0, 130.0, INK);
                cv.rrect(cx, cy + 300.0, 360.0, 52.0, 52.0, (185, 226, 180), 1.0);
                heart(cv, cx - 320.0, cy + 150.0, 58.0, CORAL);
@@ -741,9 +742,21 @@ fn render_frame(d: &Data, tex: &mut Texter, pix: &mut Texter, bg: &[u8], frame: 
             x += widths[k] + 18.0;
         }
     }
-    let slide = if lt < 0.07 { (1.0 - ease(lt / 0.07)) * 300.0 } else { 0.0 };
-    let floaty = (t * 1.8).sin() * 6.0;
-    cv.tr = Some((0.56, 540.0, 860.0, 560.0 + slide, 1010.0 + floaty));
+    let slide = if lt < 0.10 { (1.0 - ease(lt / 0.10)) * 260.0 } else { 0.0 };
+    let floaty = (t * 1.6).sin() * 10.0;
+    let pulse = 0.56 + (t * 2.0).sin() * 0.008;
+    // soft pastel halo glow behind the central object, breathing gently
+    let halo_r = 430.0 + (t * 1.6).sin() * 16.0;
+    cv.circle(560.0 + slide, 1010.0 + floaty, halo_r, (255, 240, 214), 0.45);
+    cv.circle(560.0 + slide, 1010.0 + floaty, halo_r * 0.72, (255, 228, 196), 0.35);
+    // drifting soft dots for a living background
+    for i in 0..7 {
+        let dx = 150.0 + (i as f32) * 135.0 + ((t * 0.7 + i as f32 * 1.7).sin() * 14.0);
+        let dy = 700.0 + ((i * 173) % 560) as f32 + ((t * 0.9 + i as f32).cos() * 18.0);
+        let dc = [PINK, SKY, MINT, GOLD][i % 4];
+        cv.circle(dx, dy, 9.0 + ((t * 2.0 + i as f32).sin() * 2.5).abs(), dc, 0.5);
+    }
+    cv.tr = Some((pulse, 540.0, 860.0, 560.0 + slide, 1010.0 + floaty));
     obj_scene(&mut cv, scene, t, lt, 0.0, 0.0);
     cv.tr = None;
     tex.center(&mut cv, PLATES[scene], 560.0, 1362.0, 40.0, (120, 112, 104), 0.0);
