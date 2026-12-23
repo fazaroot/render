@@ -16,14 +16,17 @@ VOICE, PITCH, RATE = "id-ID-ArdiNeural", "+0Hz", "+0%"
 DISPLAY = [
  "Ada email katanya hadiah dari bank. Beneran nggak sih?",
  "Kita cek sendiri, langkah demi langkah. Gampang kok.",
- "Langkah satu, cek alamat pengirimnya. Bank asli pakai alamat resmi.",
+ "Langkah satu, buka detail header emailnya. Di Gmail, ketuk titik tiga, lalu Lihat detail.",
+ "Di header ada From, alamat pengirim. Bandingkan domainnya dengan alamat resmi.",
+ "Kalau Reply-To, alamat balasnya, beda domain, itu tanda bahaya.",
+ "Perhatikan juga Subject, judul email, dan Date, tanggal kirimnya.",
  "Penipu pakai alamat mirip-mirip, beda satu huruf saja.",
  "Langkah dua, jangan klik link atau tombol di email itu.",
  "Buka aplikasi resmi bank sendiri, langsung dari HP kamu.",
  "Langkah tiga, email asli tidak minta PIN, OTP, atau password.",
  "Langkah empat, bahasa mendesak seperti segera, akun diblokir, itu tanda penipu.",
  "Kalau masih ragu, hapus saja. Tanya keluarga, atau hubungi nomor resmi.",
- "Ingat, cek pengirimnya, jangan klik linknya.",
+ "Ingat, cek header-nya, jangan klik linknya.",
  "Follow me! Biar aku semangat membagikan konten edukasi seperti ini.",
 ]
 SPOKEN = DISPLAY
