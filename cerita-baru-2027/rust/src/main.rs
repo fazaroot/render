@@ -234,7 +234,7 @@ const TITLE: [&str; 2] = ["CERITA BARU 2027", "RESOLUSI AMAN"];
 const PLATES: [&str; 9] = ["resolusi 2027?", "aman di dunia digital",
     "1. cek dulu sebelum klik", "2. otp dan pin rahasia", "3. ajari keluarga",
     "4. kata sandi kuat", "semoga aman dan lancar",
-    "cerita baru, cara aman baru", "follow me!"];
+    "cerita baru, aman baru", "follow me!"];
 
 // ---------- soft central objects (box center 540,830) ----------
 fn phone(cv: &mut Canvas, cx: f32, cy: f32, hw: f32, hh: f32, screen: Col) {
@@ -550,7 +550,7 @@ fn obj_scene(cv: &mut Canvas, scene: usize, t: f32, lt: f32, ox: f32, oy: f32) {
             for i in 0..4 {
                 cv.circle(cx - 335.0 + i as f32 * 90.0, cy + 300.0, 30.0, INK, 1.0);
             }
-            chat_bubble(cv, cx + 260.0, cy - 210.0, 165.0, (255, 243, 214));
+            chat_bubble(cv, cx + 260.0, cy - 210.0, 165.0, (214, 234, 252));
             key_icon(cv, cx + 260.0, cy - 215.0, 95.0, CORAL);
             cv.capsule(cx + 150.0, cy - 320.0, cx + 370.0, cy - 100.0, 17.0, CORAL, 1.0);
             cv.capsule(cx + 370.0, cy - 320.0, cx + 150.0, cy - 100.0, 17.0, CORAL, 1.0);
