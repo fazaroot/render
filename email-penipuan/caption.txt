@@ -1,3 +1,3 @@
-Email hadiah dari bank belum tentu asli. Cek alamat pengirimnya, jangan klik tautan di dalam email, dan buka aplikasi resmi sendiri. Bank asli tidak pernah meminta PIN, kode OTP, atau kata sandi melalui email.
+Email hadiah dari bank belum tentu asli. Buka detail header emailnya, lalu cek alamat pengirim, alamat balas, judul, dan tanggal kirimnya. Jangan klik tautan di dalam email, dan buka aplikasi resmi sendiri.
 
 #EmailPenipuan #Phishing #KeamananDigital #AntiPenipuan #SnackVideo
