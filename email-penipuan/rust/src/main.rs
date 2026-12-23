@@ -885,7 +885,7 @@ fn scene_code(scene: usize) -> Vec<Vec<Seg>> {
 }
 
 fn code_window(cv: &mut Canvas, tex: &mut Texter, d: &Data, scene: usize, t: f32, slide: f32) {
-    let (cx, cy) = (540.0 + slide, 890.0);
+    let (cx, cy) = (540.0 + slide, 858.0);
     let (hw, hh) = (470.0f32, 420.0f32); // x 70..1010, y 470..1310
     let radius = 22.0f32; // 14px scaled
     // shadow 0 14px 34px rgba(0,0,0,.4)
@@ -975,7 +975,7 @@ fn code_window(cv: &mut Canvas, tex: &mut Texter, d: &Data, scene: usize, t: f32
     let mut cur_len = 0usize;
     for (wi, w) in words.iter().enumerate() {
         let wl = w.3.chars().count();
-        if !cur.is_empty() && cur_len + 1 + wl > 32 {
+        if !cur.is_empty() && cur_len + 1 + wl > 29 {
             wrapped.push(cur); cur = Vec::new(); cur_len = 0;
         }
         if !cur.is_empty() { cur_len += 1; }
@@ -995,7 +995,7 @@ fn code_window(cv: &mut Canvas, tex: &mut Texter, d: &Data, scene: usize, t: f32
             cv.rrect(cx, y, hw - 4.0, lh / 2.0, 4.0, (255, 255, 255), 0.07);
         }
         draw_row(tex, cv, row);
-        let mut x = x0;
+        let mut x = x0 + space_w * 3.0;
         for &wi in line_words {
             let w = words[wi];
             let full_w = tex.width(&w.3, px, 0.0);
@@ -1030,7 +1030,7 @@ fn code_window(cv: &mut Canvas, tex: &mut Texter, d: &Data, scene: usize, t: f32
 // soft lively icon badge overlapping the window's top-right corner
 fn icon_badge(cv: &mut Canvas, scene: usize, t: f32, slide: f32) {
     let bob = (t * 2.2).sin() * 9.0;
-    let (cx, cy) = (958.0 + slide, 412.0 + bob);
+    let (cx, cy) = (958.0 + slide, 388.0 + bob);
     cv.circle(cx, cy, 84.0, (255, 240, 214), 0.55);
     cv.shadow_rrect(cx, cy, 66.0, 66.0, 66.0);
     cv.circle(cx, cy, 66.0, WHITE, 1.0);
@@ -1103,13 +1103,13 @@ fn render_frame(d: &Data, tex: &mut Texter, pix: &mut Texter, bg: &[u8], frame: 
     icon_badge(&mut cv, scene, t, slide);
     let step_no = match scene { 2 => Some("1"), 7 => Some("2"), 9 => Some("3"), 10 => Some("4"), _ => None };
     if let Some(n) = step_no {
-        cv.circle(108.0, 462.0, 54.0, GOLD, 1.0);
-        cv.circle(108.0, 462.0, 44.0, (255, 243, 214), 1.0);
-        pix.center(&mut cv, n, 108.0, 462.0, 40.0, INK, 0.0);
+        cv.circle(108.0, 432.0, 54.0, GOLD, 1.0);
+        cv.circle(108.0, 432.0, 44.0, (255, 243, 214), 1.0);
+        pix.center(&mut cv, n, 108.0, 432.0, 40.0, INK, 0.0);
     }
     if scene == 13 {
-        pix.center(&mut cv, "FOLLOW ME", 546.0, 406.0, 56.0, CORAL, 2.0);
-        pix.center(&mut cv, "FOLLOW ME", 540.0, 400.0, 56.0, INK, 2.0);
+        pix.center(&mut cv, "FOLLOW ME", 546.0, 378.0, 56.0, CORAL, 2.0);
+        pix.center(&mut cv, "FOLLOW ME", 540.0, 372.0, 56.0, INK, 2.0);
     }
     let mv = if frame < d.mouth.len() { d.mouth[frame] } else { 0.0 };
     let asking = scene == 0;
