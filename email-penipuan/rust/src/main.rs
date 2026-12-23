@@ -236,10 +236,7 @@ const PLATES: [&str; 11] = ["email hadiah?", "cek langkah demi langkah",
     "langkah 2: jangan klik", "buka aplikasi resmi",
     "langkah 3: tidak minta otp", "langkah 4: bahasa mendesak",
     "ragu? hapus saja", "cek pengirim, jangan klik",
-    "follow ya!"]; 9] = ["telepon masuk", "bank asli tidak minta",
-    "kok tahu nama?", "bukan bukti bank", "otp dikasih?",
-    "rekening dikuras", "harus gimana?",
-    "tutup teleponnya", "minta otp penipu"];
+    "follow ya!"];
 
 // ---------- soft central objects (box center 540,830) ----------
 fn phone(cv: &mut Canvas, cx: f32, cy: f32, hw: f32, hh: f32, screen: Col) {
