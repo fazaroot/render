@@ -826,8 +826,8 @@ fn scene_code(scene: usize) -> Vec<Vec<Seg>> {
         3 | 4 | 5 => vec![
             vec![("From: ", TOK_VAR), ("\"Bank Aman\"", TOK_STR)],
             vec![("  <hadiah@", CODE_TXT), ("bankk-aman.example", TOK_BAD), (">", CODE_TXT)],
-            vec![("Reply-To: ", TOK_VAR), ("<balas@", CODE_TXT),
-                 ("hadiah-cepat.example", TOK_BAD), (">", CODE_TXT)],
+            vec![("Reply-To:", TOK_VAR)],
+            vec![("  <balas@", CODE_TXT), ("hadiah-cepat.example", TOK_BAD), (">", CODE_TXT)],
             vec![("Subject: ", TOK_VAR), ("\"SELAMAT, menang hadiah!\"", TOK_STR)],
             vec![("Date: ", TOK_VAR), ("Senin, pukul 08.15 WIB", CODE_TXT)],
             vec![("To: ", TOK_VAR), ("kamu@email.example", CODE_TXT)],
@@ -932,15 +932,15 @@ fn code_window(cv: &mut Canvas, tex: &mut Texter, d: &Data, scene: usize, t: f32
     tex.left(cv, "Copy", bx - 8.0, dot_y, 30.0, CODE_TXT, 0.0);
 
     // body: pre padding 14px 0 scaled; mono 13.5px/1.65 scaled
-    let px = 36.0f32;
-    let lh = 54.0f32;
+    let px = 38.0f32;
+    let lh = 57.0f32;
     let gutter_r = cx - hw + 92.0; // line-number column right edge (46px scaled)
     let x0 = gutter_r + 30.0;
     let y_start = top + head_h + 44.0;
     let lines = scene_code(scene);
     // active header rows get the line-hover wash, stronger for video
     let active_rows: &[usize] = match scene {
-        3 => &[0, 1], 4 => &[2], 5 => &[3, 4], 6 => &[1, 2], _ => &[],
+        3 => &[0, 1], 4 => &[2, 3], 5 => &[4, 5], 6 => &[1, 2], _ => &[],
     };
     let mut row = 0usize;
     let mut draw_row = |tex: &mut Texter, cv: &mut Canvas, row: usize| {
@@ -975,7 +975,7 @@ fn code_window(cv: &mut Canvas, tex: &mut Texter, d: &Data, scene: usize, t: f32
     let mut cur_len = 0usize;
     for (wi, w) in words.iter().enumerate() {
         let wl = w.3.chars().count();
-        if !cur.is_empty() && cur_len + 1 + wl > 34 {
+        if !cur.is_empty() && cur_len + 1 + wl > 32 {
             wrapped.push(cur); cur = Vec::new(); cur_len = 0;
         }
         if !cur.is_empty() { cur_len += 1; }
@@ -1030,7 +1030,7 @@ fn code_window(cv: &mut Canvas, tex: &mut Texter, d: &Data, scene: usize, t: f32
 // soft lively icon badge overlapping the window's top-right corner
 fn icon_badge(cv: &mut Canvas, scene: usize, t: f32, slide: f32) {
     let bob = (t * 2.2).sin() * 9.0;
-    let (cx, cy) = (952.0 + slide, 462.0 + bob);
+    let (cx, cy) = (958.0 + slide, 412.0 + bob);
     cv.circle(cx, cy, 84.0, (255, 240, 214), 0.55);
     cv.shadow_rrect(cx, cy, 66.0, 66.0, 66.0);
     cv.circle(cx, cy, 66.0, WHITE, 1.0);
