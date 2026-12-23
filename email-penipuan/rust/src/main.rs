@@ -235,7 +235,7 @@ const PLATES: [&str; 14] = ["email hadiah?", "cek langkah demi langkah",
     "langkah 1: buka header", "header: From (pengirim)",
     "header: Reply-To (balas)", "header: Subject + Date",
     "beda satu huruf", "langkah 2: jangan klik", "buka aplikasi resmi",
-    "langkah 3: tidak minta otp", "langkah 4: bahasa mendesak",
+    "langkah 3: tanpa otp", "langkah 4: mendesak",
     "ragu? hapus saja", "cek header, jangan klik", "follow ya!"];
 
 // ---------- soft central objects (box center 540,830) ----------
@@ -813,8 +813,8 @@ fn code_panel(cv: &mut Canvas, tex: &mut Texter, scene: usize, t: f32, slide: f3
         cv.circle(cx + hw - 92.0 + i as f32 * 30.0, cy - hh + 36.0, 7.0, CODE_NUM, 1.0);
     }
     // gutter line
-    cv.rrect(cx - hw + 82.0, cy + 34.0, 2.0, hh - 86.0, 2.0, (58, 58, 80), 1.0);
-    let x0 = cx - hw + 108.0;
+    cv.rrect(cx - hw + 116.0, cy + 34.0, 2.0, hh - 86.0, 2.0, (58, 58, 80), 1.0);
+    let x0 = cx - hw + 146.0;
     let px = 33.0f32;
     let lh = 53.0f32;
     let y0 = cy - hh + 122.0;
@@ -823,12 +823,12 @@ fn code_panel(cv: &mut Canvas, tex: &mut Texter, scene: usize, t: f32, slide: f3
     for &r in active {
         let y = y0 + r as f32 * lh;
         cv.rrect(cx + 24.0, y, hw - 44.0, 25.0, 10.0, (255, 255, 255), 0.08);
-        cv.rrect(cx - hw + 96.0, y, 5.0, 25.0, 5.0, CORAL, 1.0);
+        cv.rrect(cx - hw + 130.0, y, 5.0, 25.0, 5.0, CORAL, 1.0);
     }
     let mut line = |tex: &mut Texter, cv: &mut Canvas, row: usize,
                     segs: &[(&str, Col, bool)]| {
         let y = y0 + row as f32 * lh;
-        tex.left(cv, &format!("{}", row + 1), cx - hw + 40.0, y, 30.0, CODE_NUM, 0.0);
+        tex.left(cv, &format!("{}", row + 1), cx - hw + 58.0, y, 30.0, CODE_NUM, 0.0);
         code_segs(tex, cv, x0, y, px, segs);
     };
     match scene {
@@ -885,11 +885,11 @@ fn code_panel(cv: &mut Canvas, tex: &mut Texter, scene: usize, t: f32, slide: f3
     // soft lively icon overlapping the panel corner
     let bob = (t * 2.4).sin() * 10.0;
     match scene {
-        2 => envelope(cv, cx + hw - 28.0, cy - hh + 6.0 + bob, 96.0, 66.0, WHITE, (196, 238, 214)),
-        3 => magnifier(cv, cx + hw - 36.0, cy + hh - 26.0 + bob, 62.0),
-        4 => warn_tri(cv, cx + hw - 34.0, cy - hh + 10.0 + bob, 58.0),
-        5 => clock_icon(cv, cx + hw - 40.0, cy + hh - 30.0 + bob, 60.0, t),
-        _ => eye(cv, cx + hw - 40.0, cy - hh + 8.0 + bob, 72.0),
+        2 => envelope(cv, cx + hw - 64.0, cy - hh + 6.0 + bob, 96.0, 66.0, WHITE, (196, 238, 214)),
+        3 => magnifier(cv, cx + hw - 72.0, cy + hh - 26.0 + bob, 62.0),
+        4 => warn_tri(cv, cx + hw - 70.0, cy - hh + 10.0 + bob, 58.0),
+        5 => clock_icon(cv, cx + hw - 76.0, cy + hh - 30.0 + bob, 60.0, t),
+        _ => eye(cv, cx + hw - 76.0, cy - hh + 8.0 + bob, 72.0),
     }
 }
 
@@ -975,9 +975,9 @@ fn render_frame(d: &Data, tex: &mut Texter, pix: &mut Texter, bg: &[u8], frame: 
     tex.center(&mut cv, PLATES[scene], 560.0, 1362.0, 40.0, CODE_MINT, 0.0);
     let step_no = match scene { 2 => Some("1"), 7 => Some("2"), 9 => Some("3"), 10 => Some("4"), _ => None };
     if let Some(n) = step_no {
-        cv.circle(292.0, 792.0, 54.0, GOLD, 1.0);
-        cv.circle(292.0, 792.0, 44.0, (255, 243, 214), 1.0);
-        pix.center(&mut cv, n, 292.0, 792.0, 40.0, INK, 0.0);
+        cv.circle(168.0, 668.0, 54.0, GOLD, 1.0);
+        cv.circle(168.0, 668.0, 44.0, (255, 243, 214), 1.0);
+        pix.center(&mut cv, n, 168.0, 668.0, 40.0, INK, 0.0);
     }
     if scene == 13 {
         pix.center(&mut cv, "FOLLOW ME", 546.0, 706.0, 62.0, CORAL, 2.0);
