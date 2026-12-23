@@ -219,24 +219,24 @@ fn load_data(path: &str) -> Data {
         while n > 1 && (i + n > words.len() || words[i + n - 1].2 != words[i].2) { n -= 1; }
         groups.push((i, i + n - 1)); i += n;
     }
-    let mut scenes: Vec<(f32, f32)> = (0..11).map(|li| {
+    let mut scenes: Vec<(f32, f32)> = (0..14).map(|li| {
         let ws: Vec<_> = words.iter().filter(|w| w.2 == li).collect();
         if ws.is_empty() { (li as f32 * 7.0, li as f32 * 7.0 + 6.0) }
         else { (ws[0].0, ws[ws.len() - 1].1) }
     }).collect();
     scenes[0].0 = 0.0;
-    for k in 1..11 { scenes[k].0 = scenes[k - 1].1; }
-    scenes[10].1 = dur;
+    for k in 1..14 { scenes[k].0 = scenes[k - 1].1; }
+    scenes[13].1 = dur;
     Data { words, mouth, dur, scenes, groups }
 }
 
 const TITLE: [&str; 2] = ["EMAIL PENIPUAN", "CEK SENDIRI"];
-const PLATES: [&str; 11] = ["email hadiah?", "cek langkah demi langkah",
-    "langkah 1: cek pengirim", "beda satu huruf",
-    "langkah 2: jangan klik", "buka aplikasi resmi",
+const PLATES: [&str; 14] = ["email hadiah?", "cek langkah demi langkah",
+    "langkah 1: buka header", "header: From (pengirim)",
+    "header: Reply-To (balas)", "header: Subject + Date",
+    "beda satu huruf", "langkah 2: jangan klik", "buka aplikasi resmi",
     "langkah 3: tidak minta otp", "langkah 4: bahasa mendesak",
-    "ragu? hapus saja", "cek pengirim, jangan klik",
-    "follow ya!"];
+    "ragu? hapus saja", "cek header, jangan klik", "follow ya!"];
 
 // ---------- soft central objects (box center 540,830) ----------
 fn phone(cv: &mut Canvas, cx: f32, cy: f32, hw: f32, hh: f32, screen: Col) {
@@ -567,15 +567,12 @@ fn obj_scene(cv: &mut Canvas, scene: usize, t: f32, lt: f32, ox: f32, oy: f32) {
                 check(cv, x, cy + 300.0 + bob, 42.0, INK);
             }
         }
-        2 => { // langkah 1: cek alamat pengirim, resmi
+        2..=5 => { // header detail: VSCode code panel overlay drawn in render_frame
             envelope(cv, cx, cy - 250.0, 300.0, 200.0, WHITE, (196, 238, 214));
-            addr_bar(cv, cx, cy + 120.0, 390.0, (110, 200, 155), false);
-            check(cv, cx + 330.0, cy + 120.0, 52.0, (110, 200, 155));
-            bank_building(cv, cx - 330.0, cy + 330.0, 130.0);
-            shield(cv, cx + 320.0, cy + 330.0, 105.0, (110, 200, 155), (165, 228, 195));
-            check(cv, cx + 320.0, cy + 325.0, 58.0, INK);
+            sparkle(cv, cx - 380.0, cy - 320.0, 22.0, GOLD);
+            sparkle(cv, cx + 380.0, cy - 320.0, 22.0, GOLD);
         }
-        3 => { // alamat mirip, beda satu huruf
+        6 => { // alamat mirip, beda satu huruf
             addr_bar(cv, cx, cy - 260.0, 400.0, (110, 200, 155), false);
             check(cv, cx + 335.0, cy - 260.0, 48.0, (110, 200, 155));
             addr_bar(cv, cx, cy - 60.0, 400.0, CORAL, true);
@@ -585,7 +582,7 @@ fn obj_scene(cv: &mut Canvas, scene: usize, t: f32, lt: f32, ox: f32, oy: f32) {
             cv.capsule(cx - 420.0, cy + 130.0, cx - 160.0, cy + 370.0, 17.0, CORAL, 1.0);
             cv.capsule(cx - 160.0, cy + 130.0, cx - 420.0, cy + 370.0, 17.0, CORAL, 1.0);
         }
-        4 => { // langkah 2: jangan klik link/tombol
+        7 => { // langkah 2: jangan klik link/tombol
             envelope(cv, cx, cy - 260.0, 320.0, 210.0, WHITE, (214, 232, 252));
             link_icon(cv, cx - 220.0, cy + 170.0, 150.0, CORAL);
             cv.rrect(cx + 210.0, cy + 170.0, 215.0, 82.0, 82.0, CORAL, 1.0);
@@ -593,7 +590,7 @@ fn obj_scene(cv: &mut Canvas, scene: usize, t: f32, lt: f32, ox: f32, oy: f32) {
             cv.capsule(cx - 430.0, cy + 40.0, cx + 430.0, cy + 320.0, 20.0, CORAL, 1.0);
             cv.capsule(cx + 430.0, cy + 40.0, cx - 430.0, cy + 320.0, 20.0, CORAL, 1.0);
         }
-        5 => { // buka aplikasi resmi sendiri
+        8 => { // buka aplikasi resmi sendiri
             phone(cv, cx - 180.0, cy, 190.0, 340.0, (238, 252, 244));
             shield(cv, cx - 180.0, cy - 130.0, 118.0, (110, 200, 155), (165, 228, 195));
             check(cv, cx - 180.0, cy - 135.0, 64.0, INK);
@@ -602,7 +599,7 @@ fn obj_scene(cv: &mut Canvas, scene: usize, t: f32, lt: f32, ox: f32, oy: f32) {
             check(cv, cx + 300.0, cy + 90.0, 78.0, (110, 200, 155));
             sparkle(cv, cx + 380.0, cy + 280.0, 24.0, GOLD);
         }
-        6 => { // langkah 3: tidak minta PIN/OTP/password
+        9 => { // langkah 3: tidak minta PIN/OTP/password
             envelope(cv, cx - 250.0, cy - 230.0, 250.0, 170.0, WHITE, (214, 232, 252));
             lock(cv, cx + 280.0, cy - 190.0, 115.0, GOLD);
             key_icon(cv, cx - 240.0, cy + 150.0, 145.0, CORAL);
@@ -612,14 +609,14 @@ fn obj_scene(cv: &mut Canvas, scene: usize, t: f32, lt: f32, ox: f32, oy: f32) {
             cv.capsule(cx - 430.0, cy + 40.0, cx + 430.0, cy + 300.0, 18.0, CORAL, 1.0);
             cv.capsule(cx + 430.0, cy + 40.0, cx - 430.0, cy + 300.0, 18.0, CORAL, 1.0);
         }
-        7 => { // langkah 4: bahasa mendesak
+        10 => { // langkah 4: bahasa mendesak
             chat_bubble(cv, cx - 150.0, cy - 270.0, 300.0, (252, 240, 240));
             warn_tri(cv, cx - 150.0, cy - 275.0, 66.0);
             clock_icon(cv, cx - 260.0, cy + 130.0, 175.0, t);
             envelope(cv, cx + 260.0, cy + 160.0, 230.0, 160.0, (252, 240, 240), (250, 205, 210));
             face(cv, cx + 330.0, cy - 270.0, 96.0, (255, 214, 178), true);
         }
-        8 => { // ragu: hapus, tanya keluarga, nomor resmi
+        11 => { // ragu: hapus, tanya keluarga, nomor resmi
             trash_icon(cv, cx - 320.0, cy - 60.0, 165.0);
             envelope(cv, cx - 320.0, cy - 320.0 + (t * 2.0).sin() * 10.0, 165.0, 112.0, WHITE, (214, 232, 252));
             face(cv, cx + 40.0, cy - 190.0, 100.0, (255, 214, 178), false);
@@ -628,7 +625,7 @@ fn obj_scene(cv: &mut Canvas, scene: usize, t: f32, lt: f32, ox: f32, oy: f32) {
             id_card(cv, cx + 130.0, cy + 230.0, SKY);
             handset(cv, cx - 320.0, cy + 300.0, 105.0, (110, 200, 155), false);
         }
-        9 => { // verdict
+        12 => { // verdict
             shield(cv, cx, cy - 140.0 + (t * 1.8).sin() * 8.0, 235.0 + (t * 1.8).sin() * 6.0, (110, 200, 155), (165, 228, 195));
             envelope(cv, cx, cy - 140.0, 150.0, 102.0, WHITE, (196, 238, 214));
             cv.rrect(cx, cy + 300.0, 380.0, 54.0, 54.0, (185, 226, 180), 1.0);
@@ -688,7 +685,7 @@ fn presenter(cv: &mut Canvas, t: f32, frame: usize, scene: usize, mouth_v: f32) 
     } else {
         gu(cv, 6, 6, 1, 2, INK); gu(cv, 9, 6, 1, 2, INK);
     }
-    if [0, 3, 7].contains(&scene) {
+    if [0, 6, 10].contains(&scene) {
         gu(cv, 5, 5, 2, 1, INK); gu(cv, 9, 5, 2, 1, INK);
     }
     if mouth_v > 0.08 {
@@ -702,7 +699,7 @@ fn presenter(cv: &mut Canvas, t: f32, frame: usize, scene: usize, mouth_v: f32) 
     gu(cv, 5, 22, 5, 2, DARK);
     gu(cv, 6, 18, 3, 2, (84, 90, 112));
     gu(cv, 2, 13, 2, 9, DARK); gu(cv, 2, 22, 2, 2, WHITE);
-    if (1..=9).contains(&scene) {
+    if (1..=12).contains(&scene) {
         let lift = ((t * 3.6).sin() * 0.6).round() as i32;
         gu(cv, 11, 14 - lift, 6, 2, DARK);
         gu(cv, 17, 14 - lift, 2, 2, WHITE);
@@ -769,6 +766,133 @@ fn questioner(cv: &mut Canvas, tex: &mut Texter, t: f32, frame: usize, mouth_v: 
     }
 }
 
+
+// ---------- VSCode-style pre/code panel (dark editor, line numbers, syntax) ----------
+const CODE_BG: Col = (30, 30, 46);
+const CODE_BAR: Col = (37, 37, 54);
+const CODE_KEY: Col = (156, 220, 254);
+const CODE_STR: Col = (255, 203, 139);
+const CODE_TXT: Col = (222, 222, 232);
+const CODE_CMT: Col = (126, 196, 130);
+const CODE_NUM: Col = (128, 128, 150);
+const CODE_CORAL: Col = (255, 150, 160);
+const CODE_MINT: Col = (140, 230, 190);
+const CODE_GOLD: Col = (255, 220, 130);
+
+fn code_segs(tex: &mut Texter, cv: &mut Canvas, mut x: f32, y: f32, px: f32,
+             segs: &[(&str, Col, bool)]) {
+    for (txt, col, hi) in segs {
+        let w = tex.width(txt, px, 0.0);
+        if *hi {
+            cv.rrect(x + w / 2.0, y, w / 2.0 + 7.0, px * 0.62, 7.0,
+                     if *col == CODE_MINT { (46, 110, 84) } else { (122, 44, 58) }, 0.95);
+        }
+        tex.left(cv, txt, x, y, px, *col, 0.0);
+        x += w;
+    }
+}
+
+fn code_panel(cv: &mut Canvas, tex: &mut Texter, scene: usize, t: f32, slide: f32, floaty: f32) {
+    let (cx, cy) = (540.0 + slide * 0.35, 1020.0 + floaty * 0.6);
+    let (hw, hh) = (460.0f32, 288.0f32);
+    cv.shadow_rrect(cx, cy, hw, hh, 30.0);
+    cv.rrect(cx, cy, hw, hh, 30.0, CODE_BG, 1.0);
+    cv.rrect(cx, cy - hh + 36.0, hw, 36.0, 30.0, CODE_BAR, 1.0);
+    cv.rrect(cx, cy - hh + 62.0, hw, 12.0, 4.0, CODE_BAR, 1.0);
+    for (i, c) in [CORAL, GOLD, MINT].iter().enumerate() {
+        cv.circle(cx - hw + 44.0 + i as f32 * 42.0, cy - hh + 36.0, 13.0, *c, 1.0);
+    }
+    let tab = match scene {
+        2 => "cara-buka-header.txt",
+        6 => "bandingkan-domain.txt",
+        _ => "header-email.txt",
+    };
+    cv.rrect(cx + 40.0, cy - hh + 36.0, 205.0, 27.0, 12.0, CODE_BG, 1.0);
+    tex.center(cv, tab, cx + 40.0, cy - hh + 36.0, 30.0, CODE_TXT, 0.0);
+    for i in 0..3 {
+        cv.circle(cx + hw - 92.0 + i as f32 * 30.0, cy - hh + 36.0, 7.0, CODE_NUM, 1.0);
+    }
+    // gutter line
+    cv.rrect(cx - hw + 82.0, cy + 34.0, 2.0, hh - 86.0, 2.0, (58, 58, 80), 1.0);
+    let x0 = cx - hw + 108.0;
+    let px = 33.0f32;
+    let lh = 53.0f32;
+    let y0 = cy - hh + 122.0;
+    // active-row highlight (full width, soft)
+    let active: &[usize] = match scene { 3 => &[0, 1], 4 => &[2], 5 => &[3, 4], _ => &[] };
+    for &r in active {
+        let y = y0 + r as f32 * lh;
+        cv.rrect(cx + 24.0, y, hw - 44.0, 25.0, 10.0, (255, 255, 255), 0.08);
+        cv.rrect(cx - hw + 96.0, y, 5.0, 25.0, 5.0, CORAL, 1.0);
+    }
+    let mut line = |tex: &mut Texter, cv: &mut Canvas, row: usize,
+                    segs: &[(&str, Col, bool)]| {
+        let y = y0 + row as f32 * lh;
+        tex.left(cv, &format!("{}", row + 1), cx - hw + 40.0, y, 30.0, CODE_NUM, 0.0);
+        code_segs(tex, cv, x0, y, px, segs);
+    };
+    match scene {
+        2 => {
+            line(tex, cv, 0, &[("// buka header di Gmail", CODE_CMT, false)]);
+            line(tex, cv, 1, &[("1. ", CODE_GOLD, false), ("buka emailnya", CODE_TXT, false)]);
+            line(tex, cv, 2, &[("2. ", CODE_GOLD, false), ("ketuk titik tiga ", CODE_TXT, false),
+                               ("...", CODE_GOLD, true)]);
+            line(tex, cv, 3, &[("3. ", CODE_GOLD, false), ("pilih ", CODE_TXT, false),
+                               ("\"Lihat detail\"", CODE_MINT, true)]);
+            line(tex, cv, 4, &[("4. ", CODE_GOLD, false), ("cek baris-baris ini:", CODE_TXT, false)]);
+            line(tex, cv, 5, &[("   ", CODE_TXT, false), ("From", CODE_KEY, false),
+                               (" / ", CODE_TXT, false), ("Reply-To", CODE_KEY, false)]);
+            line(tex, cv, 6, &[("   ", CODE_TXT, false), ("Subject", CODE_KEY, false),
+                               (" / ", CODE_TXT, false), ("Date", CODE_KEY, false)]);
+        }
+        6 => {
+            line(tex, cv, 0, &[("// bandingkan huruf demi huruf", CODE_CMT, false)]);
+            line(tex, cv, 1, &[("resmi:", CODE_MINT, false)]);
+            line(tex, cv, 2, &[("  @", CODE_TXT, false), ("bank-aman.example", CODE_MINT, true)]);
+            line(tex, cv, 3, &[("palsu:", CODE_CORAL, false)]);
+            line(tex, cv, 4, &[("  @bank", CODE_TXT, false), ("k", CODE_CORAL, true),
+                               ("-aman.example", CODE_CORAL, false)]);
+            line(tex, cv, 5, &[("// beda satu huruf: ", CODE_CMT, false),
+                               ("\"k\"", CODE_CORAL, true)]);
+            line(tex, cv, 6, &[("// nama mirip, bukan berarti asli", CODE_CMT, false)]);
+        }
+        _ => {
+            line(tex, cv, 0, &[("From: ", CODE_KEY, false),
+                               ("\"Bank Aman\"", CODE_STR, false)]);
+            line(tex, cv, 1, &[("  <hadiah@", CODE_TXT, false),
+                               ("bankk-aman.example", CODE_CORAL, true), (">", CODE_TXT, false)]);
+            line(tex, cv, 2, &[("Reply-To: ", CODE_KEY, false), ("<balas@", CODE_TXT, false),
+                               ("hadiah-cepat.example", CODE_CORAL, scene == 4), (">", CODE_TXT, false)]);
+            line(tex, cv, 3, &[("Subject: ", CODE_KEY, false),
+                               ("\"SELAMAT, menang hadiah!\"", CODE_STR, false)]);
+            line(tex, cv, 4, &[("Date: ", CODE_KEY, false),
+                               ("Senin, pukul 08.15 WIB", CODE_TXT, false)]);
+            line(tex, cv, 5, &[("To: ", CODE_KEY, false),
+                               ("kamu@email.example", CODE_TXT, false)]);
+            line(tex, cv, 6, &[("// contoh fiktif, bukan bank asli", CODE_CMT, false)]);
+            line(tex, cv, 7, &[("resmi: @", CODE_MINT, false),
+                               ("bank-aman.example", CODE_MINT, true)]);
+        }
+    }
+    let (note, ncol) = match scene {
+        2 => ("jangan klik link di emailnya", CODE_GOLD),
+        3 => ("domain pengirim beda = waspada", CODE_CORAL),
+        4 => ("alamat balas beda domain = bahaya", CODE_CORAL),
+        5 => ("judul heboh? cek tanggalnya juga", CODE_GOLD),
+        _ => ("satu huruf beda, uang bisa hilang", CODE_CORAL),
+    };
+    tex.center(cv, note, cx, cy + hh - 34.0, 31.0, ncol, 0.0);
+    // soft lively icon overlapping the panel corner
+    let bob = (t * 2.4).sin() * 10.0;
+    match scene {
+        2 => envelope(cv, cx + hw - 28.0, cy - hh + 6.0 + bob, 96.0, 66.0, WHITE, (196, 238, 214)),
+        3 => magnifier(cv, cx + hw - 36.0, cy + hh - 26.0 + bob, 62.0),
+        4 => warn_tri(cv, cx + hw - 34.0, cy - hh + 10.0 + bob, 58.0),
+        5 => clock_icon(cv, cx + hw - 40.0, cy + hh - 30.0 + bob, 60.0, t),
+        _ => eye(cv, cx + hw - 40.0, cy - hh + 8.0 + bob, 72.0),
+    }
+}
+
 // ---------- frame ----------
 fn paper_bg() -> Vec<u8> {
     let mut cv = Canvas::new();
@@ -788,7 +912,7 @@ fn scene_at(d: &Data, t: f32) -> (usize, f32) {
     for (k, (a, b)) in d.scenes.iter().enumerate() {
         if t >= *a && t < *b { return (k, (t - a) / (b - a).max(0.01)); }
     }
-    (10, 1.0)
+    (13, 1.0)
 }
 
 fn render_frame(d: &Data, tex: &mut Texter, pix: &mut Texter, bg: &[u8], frame: usize) -> Vec<u8> {
@@ -844,14 +968,18 @@ fn render_frame(d: &Data, tex: &mut Texter, pix: &mut Texter, bg: &[u8], frame: 
     cv.tr = Some((pulse, 540.0, 860.0, 560.0 + slide, 1010.0 + floaty));
     obj_scene(&mut cv, scene, t, lt, 0.0, 0.0);
     cv.tr = None;
-    tex.center(&mut cv, PLATES[scene], 560.0, 1362.0, 40.0, (120, 112, 104), 0.0);
-    let step_no = match scene { 2 => Some("1"), 4 => Some("2"), 6 => Some("3"), 7 => Some("4"), _ => None };
+    if (2..=6).contains(&scene) { code_panel(&mut cv, tex, scene, t, slide, floaty); }
+    let plate_w = tex.width(PLATES[scene], 40.0, 0.0);
+    cv.shadow_rrect(560.0, 1362.0, plate_w / 2.0 + 34.0, 40.0, 18.0);
+    cv.rrect(560.0, 1362.0, plate_w / 2.0 + 34.0, 40.0, 18.0, CODE_BG, 1.0);
+    tex.center(&mut cv, PLATES[scene], 560.0, 1362.0, 40.0, CODE_MINT, 0.0);
+    let step_no = match scene { 2 => Some("1"), 7 => Some("2"), 9 => Some("3"), 10 => Some("4"), _ => None };
     if let Some(n) = step_no {
         cv.circle(292.0, 792.0, 54.0, GOLD, 1.0);
         cv.circle(292.0, 792.0, 44.0, (255, 243, 214), 1.0);
         pix.center(&mut cv, n, 292.0, 792.0, 40.0, INK, 0.0);
     }
-    if scene == 10 {
+    if scene == 13 {
         pix.center(&mut cv, "FOLLOW ME", 546.0, 706.0, 62.0, CORAL, 2.0);
         pix.center(&mut cv, "FOLLOW ME", 540.0, 700.0, 62.0, INK, 2.0);
         tex.center(&mut cv, "follow", 600.0, 1195.0, 54.0, WHITE, 0.0);
@@ -860,7 +988,7 @@ fn render_frame(d: &Data, tex: &mut Texter, pix: &mut Texter, bg: &[u8], frame: 
     let asking = scene == 0;
     presenter(&mut cv, t, frame, scene, if asking { 0.0 } else { mv });
     questioner(&mut cv, tex, t, frame, mv, asking);
-    if scene < 10 {
+    if scene < 13 {
         let (label, bgc) = if asking { ("tanya:", GOLD) } else { ("jawab:", (165, 228, 195)) };
         cv.rrect(185.0, 468.0, 78.0, 34.0, 30.0, bgc, 1.0);
         tex.center(&mut cv, label, 185.0, 468.0, 42.0, INK, 0.0);
