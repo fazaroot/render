@@ -14,14 +14,14 @@ VOICE, PITCH, RATE = "id-ID-ArdiNeural", "+0Hz", "+0%"
 
 # display script (captions) / spoken script (numbers spelled for TTS)
 DISPLAY = [
- "Ada SMS ngaku dari bank, paket tertahan, bantuan cair. Asli?",
- "Banyak yang palsu. Nama pengirim bisa dibuat mirip instansi resmi.",
- "Langkah satu, cek nomor pengirimnya.",
- "Instansi resmi pakai nomor resmi. Penipu sering nomor HP biasa, namanya mirip beda huruf.",
- "Langkah dua, jangan klik link di SMS itu.",
- "Langkah tiga, instansi asli tidak minta PIN, OTP, atau transfer biaya.",
- "Langkah empat, cek sendiri lewat aplikasi atau nomor resmi instansi.",
- "Nama mirip belum tentu resmi. Cek dulu, jangan klik.",
+ "Kok SMS bisa masuk atas nama bank, padahal palsu?",
+ "Pelaku memakai alat BTS palsu. Sinyal HP diarahkan ke pemancar buatan pelaku, karena sinyalnya dibuat lebih kuat dari sinyal asli.",
+ "HP kita tersambung otomatis, tanpa kita sadari. Dari situ pelaku mengirim SMS biasa, bukan WhatsApp, ke HP korban.",
+ "Nama pengirimnya dibuat mirip instansi resmi, dan isinya mendesak kita mengeklik tautan atau link berbahaya.",
+ "Tanda-tandanya, sinyal tiba-tiba turun ke 2G atau EDGE, dan SMS aneh masuk berkelompok saat kita di keramaian.",
+ "Cara aman, satu, jangan klik link di SMS. Dua, instansi asli tidak pernah meminta PIN atau kode OTP.",
+ "Tiga, cek lewat aplikasi atau nomor resmi. Empat, aktifkan mode jaringan 4G/5G only, bila HP kita bisa.",
+ "Sinyal bisa dibajak, jangan klik link SMS.",
  "Follow me! Biar aku semangat membagikan konten edukasi seperti ini.",
 ]
 SPOKEN = list(DISPLAY)
