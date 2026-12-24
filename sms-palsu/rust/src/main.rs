@@ -990,15 +990,15 @@ fn icon_badge(cv: &mut Canvas, tex: &mut Texter, scene: usize, t: f32, slide: f3
             wifi_icon(cv, cx, cy - 18.0, 52.0, CORAL, t);
         }
         2 => { // phone auto-connecting to the fake signal
-            phone(cv, cx - 16.0, cy + 8.0, 30.0, 48.0, (214, 234, 252));
-            wifi_icon(cv, cx + 30.0, cy - 26.0, 44.0, CORAL, t);
-            cv.circle(cx - 16.0, cy - 12.0, 9.0, CORAL, 1.0);
+            phone(cv, cx - 20.0, cy + 10.0, 26.0, 42.0, (214, 234, 252));
+            wifi_icon(cv, cx + 26.0, cy - 22.0, 34.0, CORAL, t);
+            cv.circle(cx - 20.0, cy - 8.0, 8.0, CORAL, 1.0);
         }
         3 => { // envelope with official-looking sender, crossed
-            bank_building(cv, cx, cy - 22.0, 40.0);
-            cv.rrect(cx, cy + 34.0, 44.0, 15.0, 8.0, (252, 222, 222), 1.0);
-            cv.capsule(cx - 38.0, cy + 20.0, cx + 38.0, cy + 48.0, 7.0, CORAL, 1.0);
-            cv.capsule(cx + 38.0, cy + 20.0, cx - 38.0, cy + 48.0, 7.0, CORAL, 1.0);
+            bank_building(cv, cx, cy - 26.0, 32.0);
+            cv.rrect(cx, cy + 32.0, 40.0, 14.0, 8.0, (252, 222, 222), 1.0);
+            cv.capsule(cx - 34.0, cy + 19.0, cx + 34.0, cy + 45.0, 7.0, CORAL, 1.0);
+            cv.capsule(cx + 34.0, cy + 19.0, cx - 34.0, cy + 45.0, 7.0, CORAL, 1.0);
         }
         4 => { // crowd + signal dropping to 2G
             face(cv, cx - 32.0, cy + 18.0, 26.0, (255, 224, 196), false);
@@ -1083,8 +1083,9 @@ fn render_frame(d: &Data, tex: &mut Texter, pix: &mut Texter, bg: &[u8], frame: 
     questioner(&mut cv, tex, t, frame, mv, asking);
     if scene < 8 {
         let (label, bgc) = if asking { ("tanya:", GOLD) } else { ("jawab:", (165, 228, 195)) };
-        cv.rrect(185.0, 392.0, 78.0, 34.0, 30.0, bgc, 1.0);
-        tex.center(&mut cv, label, 185.0, 392.0, 42.0, INK, 0.0);
+        let lx = if step_no.is_some() { 248.0 } else { 185.0 };
+        cv.rrect(lx, 392.0, 78.0, 34.0, 30.0, bgc, 1.0);
+        tex.center(&mut cv, label, lx, 392.0, 42.0, INK, 0.0);
     }
     cv.px
 }
