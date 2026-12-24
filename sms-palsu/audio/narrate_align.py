@@ -15,12 +15,12 @@ VOICE, PITCH, RATE = "id-ID-ArdiNeural", "+0Hz", "+0%"
 # display script (captions) / spoken script (numbers spelled for TTS)
 DISPLAY = [
  "Kok SMS bisa masuk atas nama bank, padahal palsu?",
- "Pelaku memakai alat BTS palsu. Sinyal HP diarahkan ke pemancar buatan pelaku, karena sinyalnya dibuat lebih kuat dari sinyal asli.",
- "HP kita tersambung otomatis, tanpa kita sadari. Dari situ pelaku mengirim SMS biasa, bukan WhatsApp, ke HP korban.",
- "Nama pengirimnya dibuat mirip instansi resmi, dan isinya mendesak kita mengeklik tautan atau link berbahaya.",
- "Tanda-tandanya, sinyal tiba-tiba turun ke 2G atau EDGE, dan SMS aneh masuk berkelompok saat kita di keramaian.",
- "Cara aman, satu, jangan klik link di SMS. Dua, instansi asli tidak pernah meminta PIN atau kode OTP.",
- "Tiga, cek lewat aplikasi atau nomor resmi. Empat, aktifkan mode jaringan 4G/5G only, bila HP kita bisa.",
+ "Pelaku memakai alat BTS palsu, pemancar buatan dengan sinyal lebih kuat dari sinyal asli.",
+ "HP kita tersambung otomatis tanpa sadar. Lalu pelaku mengirim SMS biasa, bukan WhatsApp.",
+ "Nama pengirim dibuat mirip instansi resmi, isinya mendesak klik link berbahaya.",
+ "Tandanya, sinyal tiba-tiba turun ke 2G atau EDGE, SMS aneh masuk berkelompok di keramaian.",
+ "Cara aman, satu, jangan klik link SMS. Dua, instansi asli tidak minta PIN atau OTP.",
+ "Tiga, cek lewat aplikasi atau nomor resmi. Empat, aktifkan mode 4G/5G only bila bisa.",
  "Sinyal bisa dibajak, jangan klik link SMS.",
  "Follow me! Biar aku semangat membagikan konten edukasi seperti ini.",
 ]
