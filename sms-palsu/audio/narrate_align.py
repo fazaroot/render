@@ -32,9 +32,16 @@ GAP, LEAD, TAIL = 0.35, 0.6, 0.9
 parts, lines, t = [], [], 0.0
 for i, text in enumerate(SPOKEN):
     mp3 = f"{BASE}/line_{i:02d}.mp3"
-    subprocess.run([EDGE, "--voice", VOICE, f"--pitch={PITCH}", f"--rate={RATE}",
-                    "--text", text, "--write-media", mp3], check=True,
-                   capture_output=True)
+    for attempt in range(6):
+        r = subprocess.run([EDGE, "--voice", VOICE, f"--pitch={PITCH}", f"--rate={RATE}",
+                            "--text", text, "--write-media", mp3],
+                           capture_output=True, text=True)
+        if r.returncode == 0 and os.path.getsize(mp3) > 1000:
+            break
+        print("edge-tts retry", i, attempt, (r.stderr or "")[-200:])
+        import time; time.sleep(10 + attempt * 15)
+    else:
+        raise RuntimeError(f"edge-tts failed line {i}")
     wav = f"{BASE}/line_{i:02d}.wav"
     # warmth: gentle low-shelf lift + slight presence cut, loudness normalize-ish
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", mp3,
