@@ -734,6 +734,265 @@ fn questioner(cv: &mut Canvas, tex: &mut Texter, t: f32, frame: usize, mouth_v: 
     }
 }
 
+// ---------- pre/code window replicated from news.fazablogs.eu.org ----------
+// Exact CSS (.code-window/.code-head/.code-pre/.code-ln/.tok-* in app.css):
+// window #1E1E1E, border rgba(255,255,255,.12), radius 14px, shadow
+// 0 14px 34px rgba(0,0,0,.4); head #2D2D2D min-height 42px, dots 12px
+// #FF5F57/#FEBC2E/#28C840 gap 7px; lang #CCCCCC mono bold; copy button
+// rgba(255,255,255,.07) bg, rgba(255,255,255,.14) border, #D4D4D4 text,
+// radius 8px; pre padding 14px 0, Cascadia/mono 13.5px/1.65 color #D4D4D4;
+// line numbers width 46px right-aligned #858585 on #1E1E1E; line hover
+// rgba(255,255,255,.035); tokens keyword #569CD6 string #CE9178 comment
+// #6A9955 italic number #B5CEA8 variable/key #9CDCFE function #DCDCAA
+// type #4EC9B0; selection rgba(255,121,0,.55). Scaled ~1.55x for 1080 wide.
+// The running narration is typed INSIDE this pre block, word by word.
+const CODE_BG: Col = (30, 30, 30);        // #1E1E1E
+const CODE_BAR: Col = (45, 45, 45);       // #2D2D2D
+const CODE_BORDER: Col = (61, 61, 61);    // rgba(255,255,255,.12) on #1E1E1E
+const CODE_TXT: Col = (212, 212, 212);    // #D4D4D4
+const CODE_LANG: Col = (204, 204, 204);   // #CCCCCC
+const CODE_LN: Col = (133, 133, 133);     // #858585
+const TOK_KW: Col = (86, 156, 214);       // #569CD6
+const TOK_STR: Col = (206, 145, 120);     // #CE9178
+const TOK_CMT: Col = (106, 153, 85);      // #6A9955
+const TOK_NUM: Col = (181, 206, 168);     // #B5CEA8
+const TOK_VAR: Col = (156, 220, 254);     // #9CDCFE
+const TOK_FN: Col = (220, 220, 170);      // #DCDCAA
+const TOK_TYPE: Col = (78, 201, 176);     // #4EC9B0
+const TOK_BAD: Col = (255, 92, 112);      // site --red #FF5C70 (fake domain)
+const TOK_OK: Col = (54, 211, 153);       // site --green #36D399 (official)
+const SEL_ORANGE: Col = (255, 121, 0);    // ::selection rgba(255,121,0,.55)
+
+type Seg = (&'static str, Col);
+
+
+fn scene_code(scene: usize) -> Vec<Vec<Seg>> {
+    match scene {
+        0 => vec![
+            vec![("// sms masuk", TOK_CMT)],
+            vec![("pengirim: ", TOK_VAR), ("\"BANK-RESMl\"", TOK_BAD)],
+            vec![("isi: ", TOK_VAR), ("\"paket tertahan!\"", TOK_STR)],
+            vec![("bantuan", TOK_VAR), (" = ", CODE_TXT), ("\"cair\"", TOK_STR),
+                 (";  ", CODE_TXT), ("// asli?", TOK_CMT)],
+        ],
+        1 => vec![
+            vec![("// nama bisa dipalsukan", TOK_CMT)],
+            vec![("resmi: ", TOK_OK), ("BANK-RESMI", TOK_OK)],
+            vec![("palsu: BANK-RESM", CODE_TXT), ("l", TOK_BAD),
+                 ("  ", CODE_TXT), ("// beda huruf", TOK_CMT)],
+            vec![("// contoh fiktif saja", TOK_CMT)],
+        ],
+        2 => vec![
+            vec![("// langkah 1", TOK_CMT)],
+            vec![("cek", TOK_FN), ("(", CODE_TXT), ("nomor_pengirim", TOK_VAR), (");", CODE_TXT)],
+            vec![("// jangan buru-buru percaya", TOK_CMT)],
+        ],
+        3 => vec![
+            vec![("// bandingkan pengirimnya", TOK_CMT)],
+            vec![("resmi", TOK_OK), (" = ", CODE_TXT), ("nomor_resmi", TOK_VAR), (";", CODE_TXT)],
+            vec![("palsu", TOK_BAD), (" = ", CODE_TXT), ("nomor_hp_biasa", TOK_VAR), (";", CODE_TXT)],
+            vec![("// nama mirip, beda huruf", TOK_CMT)],
+        ],
+        4 => vec![
+            vec![("// langkah 2", TOK_CMT)],
+            vec![("klik_link", TOK_VAR), (" = ", CODE_TXT), ("false", TOK_KW), (";", CODE_TXT)],
+            vec![("// link sms jangan dibuka", TOK_CMT)],
+        ],
+        5 => vec![
+            vec![("// langkah 3", TOK_CMT)],
+            vec![("instansi_asli", TOK_TYPE), (".", CODE_TXT), ("minta", TOK_FN),
+                 ("(", CODE_TXT), ("PIN", TOK_VAR), (", ", CODE_TXT),
+                 ("OTP", TOK_VAR), (")", CODE_TXT)],
+            vec![("  = ", CODE_TXT), ("false", TOK_KW), (";  ", CODE_TXT),
+                 ("// tidak pernah", TOK_CMT)],
+            vec![("transfer_biaya", TOK_VAR), (" = ", CODE_TXT), ("false", TOK_KW), (";", CODE_TXT)],
+        ],
+        6 => vec![
+            vec![("// langkah 4", TOK_CMT)],
+            vec![("aplikasi_resmi", TOK_FN), (".", CODE_TXT), ("buka", TOK_FN), ("();", CODE_TXT)],
+            vec![("nomor_resmi", TOK_VAR), (".", CODE_TXT), ("hubungi", TOK_FN), ("();", CODE_TXT)],
+            vec![("// cek sendiri, jalur resmi", TOK_CMT)],
+        ],
+        7 => vec![
+            vec![("// ingat", TOK_CMT)],
+            vec![("cek_dulu", TOK_FN), ("();", CODE_TXT)],
+            vec![("jangan_klik", TOK_FN), ("();", CODE_TXT)],
+        ],
+        _ => vec![
+            vec![("// terima kasih sudah menonton", TOK_CMT)],
+            vec![("follow_me", TOK_FN), ("();", CODE_TXT)],
+            vec![("edukasi", TOK_VAR), (".", CODE_TXT), ("bagikan", TOK_FN), ("();", CODE_TXT)],
+        ],
+    }
+}
+
+fn code_window(cv: &mut Canvas, tex: &mut Texter, d: &Data, scene: usize, t: f32, slide: f32) {
+    let (cx, cy) = (540.0 + slide, 858.0);
+    let (hw, hh) = (470.0f32, 420.0f32); // x 70..1010, y 470..1310
+    let radius = 22.0f32; // 14px scaled
+    // shadow 0 14px 34px rgba(0,0,0,.4)
+    cv.sdf((cx - hw - 40.0, cy - hh - 10.0, cx + hw + 40.0, cy + hh + 60.0),
+           (0, 0, 0), 0.32, |x, y| {
+        let (sx, sy) = (cx, cy + 22.0);
+        let qx = (x - sx).abs() - (hw - radius);
+        let qy = (y - sy).abs() - (hh - radius);
+        let ax = qx.max(0.0); let ay = qy.max(0.0);
+        let dist = (ax * ax + ay * ay).sqrt() + qx.max(qy).min(0.0) - radius;
+        dist / 34.0 - 0.5
+    });
+    // border + window body
+    cv.rrect(cx, cy, hw, hh, radius, CODE_BORDER, 1.0);
+    cv.rrect(cx, cy, hw - 2.0, hh - 2.0, radius - 2.0, CODE_BG, 1.0);
+    // head bar #2D2D2D, min-height 42px scaled to 66, square bottom corners
+    let head_h = 66.0f32;
+    let top = cy - hh;
+    cv.rrect(cx, top + head_h / 2.0, hw - 2.0, head_h / 2.0, radius - 2.0, CODE_BAR, 1.0);
+    cv.rrect(cx, top + head_h - 14.0, hw - 2.0, 14.0, 2.0, CODE_BAR, 1.0);
+    // dots 12px scaled, gap 7px scaled
+    let dot_y = top + head_h / 2.0;
+    for (i, c) in [(255, 95, 87), (254, 188, 46), (40, 200, 64)].iter().enumerate() {
+        cv.circle(cx - hw + 42.0 + i as f32 * 30.0, dot_y, 9.5, *c, 1.0);
+    }
+    // lang label
+    let lang = match scene {
+        1 | 3 => "bandingkan-pengirim.txt",
+        2 => "cek-nomor.txt",
+        _ => "cek-sms.txt",
+    };
+    tex.left(cv, lang, cx - hw + 140.0, dot_y, 30.0, CODE_LANG, 0.0);
+    // copy button: rgba(255,255,255,.07) bg, .14 border, radius 8px scaled
+    let (bw, bh) = (128.0f32, 46.0f32);
+    let bx = cx + hw - 24.0 - bw / 2.0;
+    cv.rrect(bx, dot_y, bw / 2.0, bh / 2.0, 12.0, (70, 70, 70), 1.0);
+    cv.rrect(bx, dot_y, bw / 2.0 - 2.0, bh / 2.0 - 2.0, 10.0, (52, 52, 52), 1.0);
+    // copy icon: two overlapping squares
+    cv.rrect(bx - 38.0, dot_y + 4.0, 11.0, 11.0, 3.0, CODE_TXT, 1.0);
+    cv.rrect(bx - 38.0, dot_y + 4.0, 8.0, 8.0, 2.0, (52, 52, 52), 1.0);
+    cv.rrect(bx - 30.0, dot_y - 4.0, 11.0, 11.0, 3.0, CODE_TXT, 1.0);
+    cv.rrect(bx - 30.0, dot_y - 4.0, 8.0, 8.0, 2.0, (52, 52, 52), 1.0);
+    tex.left(cv, "Copy", bx - 8.0, dot_y, 30.0, CODE_TXT, 0.0);
+
+    // body: pre padding 14px 0 scaled; mono 13.5px/1.65 scaled
+    let px = 38.0f32;
+    let lh = 57.0f32;
+    let gutter_r = cx - hw + 92.0; // line-number column right edge (46px scaled)
+    let x0 = gutter_r + 30.0;
+    let y_start = top + head_h + 44.0;
+    let lines = scene_code(scene);
+    // active header rows get the line-hover wash, stronger for video
+    let active_rows: &[usize] = match scene {
+        1 => &[1, 2], 3 => &[1, 2], _ => &[],
+    };
+    let mut row = 0usize;
+    let mut draw_row = |tex: &mut Texter, cv: &mut Canvas, row: usize| {
+        let y = y_start + row as f32 * lh;
+        let n = format!("{}", row + 1);
+        let nw = tex.width(&n, px, 0.0);
+        tex.left(cv, &n, gutter_r - nw, y, px, CODE_LN, 0.0);
+        y
+    };
+    for (i, segs) in lines.iter().enumerate() {
+        let y = y_start + row as f32 * lh;
+        if active_rows.contains(&i) {
+            cv.rrect(cx, y, hw - 4.0, lh / 2.0, 4.0, (255, 255, 255), 0.07);
+        }
+        draw_row(tex, cv, row);
+        let mut x = x0;
+        for (txt, col) in segs {
+            tex.left(cv, txt, x, y, px, *col, 0.0);
+            x += tex.width(txt, px, 0.0);
+        }
+        row += 1;
+    }
+    // divider comment, then the RUNNING narration typed inside the pre block
+    let y = draw_row(tex, cv, row);
+    tex.left(cv, "// narasi:", x0, y, px, TOK_CMT, 0.0);
+    row += 1;
+    let words: Vec<&(f32, f32, usize, String)> =
+        d.words.iter().filter(|w| w.2 == scene).collect();
+    // wrap into code lines of <= 34 chars
+    let mut wrapped: Vec<Vec<usize>> = Vec::new();
+    let mut cur: Vec<usize> = Vec::new();
+    let mut cur_len = 0usize;
+    for (wi, w) in words.iter().enumerate() {
+        let wl = w.3.chars().count();
+        if !cur.is_empty() && cur_len + 1 + wl > 29 {
+            wrapped.push(cur); cur = Vec::new(); cur_len = 0;
+        }
+        if !cur.is_empty() { cur_len += 1; }
+        cur_len += wl;
+        cur.push(wi);
+    }
+    if !cur.is_empty() { wrapped.push(cur); }
+    let space_w = tex.width(" ", px, 0.0);
+    let mut cursor: Option<(f32, f32)> = None;
+    for line_words in &wrapped {
+        let y = y_start + row as f32 * lh;
+        // active narration line wash
+        let line_active = line_words.iter().any(|&wi| {
+            words[wi].0 <= t && t <= words[wi].1 + 0.3
+        });
+        if line_active {
+            cv.rrect(cx, y, hw - 4.0, lh / 2.0, 4.0, (255, 255, 255), 0.07);
+        }
+        draw_row(tex, cv, row);
+        let mut x = x0 + space_w * 3.0;
+        for &wi in line_words {
+            let w = words[wi];
+            let full_w = tex.width(&w.3, px, 0.0);
+            if t >= w.0 {
+                // typing: reveal chars across the word's spoken span
+                let prog = clamp((t - w.0) / (w.1 - w.0).max(0.05), 0.0, 1.0);
+                let nch = ((w.3.chars().count() as f32) * prog).ceil() as usize;
+                let shown: String = w.3.chars().take(nch.max(1)).collect();
+                let is_active = t <= w.1 + 0.05;
+                if is_active {
+                    // site selection orange behind the running word
+                    cv.rrect(x + full_w / 2.0, y, full_w / 2.0 + 5.0, px * 0.60, 4.0,
+                             SEL_ORANGE, 0.55);
+                }
+                tex.left(cv, &shown, x, y, px,
+                         if is_active { WHITE } else { CODE_TXT }, 0.0);
+                cursor = Some((x + tex.width(&shown, px, 0.0) + 6.0, y));
+            }
+            x += full_w + space_w;
+        }
+        row += 1;
+    }
+    // blinking block cursor after the last typed character
+    if let Some((cux, cuy)) = cursor {
+        if (t * 1.8) % 1.0 < 0.62 {
+            cv.rrect(cux + 7.0, cuy, 7.0, px * 0.55, 2.0, CODE_TXT, 0.9);
+        }
+    }
+    let _ = row;
+}
+
+
+// soft lively icon badge overlapping the window's top-right corner
+fn icon_badge(cv: &mut Canvas, scene: usize, t: f32, slide: f32) {
+    let bob = (t * 2.2).sin() * 9.0;
+    let (cx, cy) = (958.0 + slide, 388.0 + bob);
+    cv.circle(cx, cy, 84.0, (255, 240, 214), 0.55);
+    cv.shadow_rrect(cx, cy, 66.0, 66.0, 66.0);
+    cv.circle(cx, cy, 66.0, WHITE, 1.0);
+    cv.sdf((cx - 70.0, cy - 70.0, cx + 70.0, cy + 70.0), (255, 149, 30), 1.0, |x, y| {
+        let d = ((x - cx) * (x - cx) + (y - cy) * (y - cy)).sqrt();
+        (d - 66.0).abs() - 3.0
+    });
+    match scene {
+        0 => { chat_bubble(cv, cx, cy - 6.0, 44.0, (214, 234, 252));
+               warn_tri(cv, cx, cy - 8.0, 30.0); }
+        1 | 3 => { magnifier(cv, cx - 6.0, cy - 6.0, 34.0); eye(cv, cx - 6.0, cy - 6.0, 24.0); }
+        2 => { magnifier(cv, cx - 6.0, cy - 6.0, 34.0); eye(cv, cx - 6.0, cy - 6.0, 24.0); }
+        4 => warn_tri(cv, cx, cy, 40.0),
+        5 => lock(cv, cx, cy - 8.0, 40.0, GOLD),
+        6 | 7 => { shield(cv, cx, cy, 42.0, (110, 200, 155), (165, 228, 195));
+                   check(cv, cx, cy - 3.0, 24.0, INK); }
+        _ => bell(cv, cx, cy - 10.0, 38.0, GOLD, t),
+    }
+}
+
 // ---------- frame ----------
 fn paper_bg() -> Vec<u8> {
     let mut cv = Canvas::new();
@@ -761,44 +1020,16 @@ fn render_frame(d: &Data, tex: &mut Texter, pix: &mut Texter, bg: &[u8], frame: 
     let (scene, lt) = scene_at(d, t);
     let mut cv = Canvas { px: bg.to_vec(), tr: None };
     for (i, s) in TITLE.iter().enumerate() {
-        let y = 330.0 + i as f32 * 78.0;
+        let y = 196.0 + i as f32 * 78.0;
         pix.left(&mut cv, s, 116.0, y + 6.0, 34.0, CORAL, 2.0);
         pix.left(&mut cv, s, 110.0, y, 34.0, INK, 2.0);
     }
-    let mut grp = None;
-    for (a, b) in &d.groups {
-        if d.words[*a].0 - 0.05 <= t && t <= d.words[*b].1 + 0.25 { grp = Some((*a, *b)); break; }
-    }
-    if let Some((a, b)) = grp {
-        let toks: Vec<String> = (a..=b).map(|k| d.words[k].3.to_lowercase()).collect();
-        let mut active = a;
-        for k in a..=b { if d.words[k].0 <= t { active = k; } }
-        let mut px = 54.0f32;
-        let mut widths: Vec<f32> = toks.iter().map(|s| tex.width(s, px, 0.0)).collect();
-        let mut total: f32 = widths.iter().sum::<f32>() + 18.0 * (toks.len() - 1) as f32;
-        while total > 820.0 && px > 42.0 {
-            px -= 3.0;
-            widths = toks.iter().map(|s| tex.width(s, px, 0.0)).collect();
-            total = widths.iter().sum::<f32>() + 18.0 * (toks.len() - 1) as f32;
-        }
-        let cy = 545.0f32;
-        let mut x = 110.0f32;
-        for (k, tok) in toks.iter().enumerate() {
-            if a + k == active {
-                cv.rrect(x + widths[k] / 2.0, cy, widths[k] / 2.0 + 10.0, px * 0.62, 6.0,
-                         PINK, 0.95);
-            }
-            tex.left(&mut cv, tok, x, cy, px, INK, 0.0);
-            x += widths[k] + 18.0;
-        }
-    }
     let slide = if lt < 0.10 { (1.0 - ease(lt / 0.10)) * 260.0 } else { 0.0 };
     let floaty = (t * 1.6).sin() * 10.0;
-    let pulse = 0.56 + (t * 2.0).sin() * 0.008;
-    // soft pastel halo glow behind the central object, breathing gently
+    // soft pastel halo glow behind the code window, breathing gently
     let halo_r = 430.0 + (t * 1.6).sin() * 16.0;
-    cv.circle(560.0 + slide, 1010.0 + floaty, halo_r, (255, 240, 214), 0.45);
-    cv.circle(560.0 + slide, 1010.0 + floaty, halo_r * 0.72, (255, 228, 196), 0.35);
+    cv.circle(540.0 + slide, 890.0 + floaty, halo_r, (255, 240, 214), 0.45);
+    cv.circle(540.0 + slide, 890.0 + floaty, halo_r * 0.72, (255, 228, 196), 0.35);
     // drifting soft dots for a living background
     for i in 0..7 {
         let dx = 150.0 + (i as f32) * 135.0 + ((t * 0.7 + i as f32 * 1.7).sin() * 14.0);
@@ -806,34 +1037,27 @@ fn render_frame(d: &Data, tex: &mut Texter, pix: &mut Texter, bg: &[u8], frame: 
         let dc = [PINK, SKY, MINT, GOLD][i % 4];
         cv.circle(dx, dy, 9.0 + ((t * 2.0 + i as f32).sin() * 2.5).abs(), dc, 0.5);
     }
-    cv.tr = Some((pulse, 540.0, 860.0, 560.0 + slide, 1010.0 + floaty));
-    obj_scene(&mut cv, scene, t, lt, 0.0, 0.0);
-    cv.tr = None;
-
-    // text overlays on central object (untransformed coords)
-    if scene == 1 {
-        tex.center(&mut cv, "BANK-RESMI", 600.0, 865.0, 46.0, INK, 0.0);
-        tex.center(&mut cv, "BANK-RESMl", 600.0, 1032.0, 46.0, CORAL, 0.0);
-    }
-    if [2usize, 4, 5, 6].contains(&scene) {
-        let n = format!("{}", [0, 0, 1, 0, 2, 3, 4][scene]);
-        cv.circle(300.0, 760.0, 52.0, GOLD, 1.0);
-        tex.center(&mut cv, &n, 300.0, 760.0, 64.0, INK, 0.0);
+    // running narration typed INSIDE the pre/code block, no outside caption
+    code_window(&mut cv, tex, d, scene, t, slide);
+    icon_badge(&mut cv, scene, t, slide);
+    let step_no = match scene { 2 => Some("1"), 4 => Some("2"), 5 => Some("3"), 6 => Some("4"), _ => None };
+    if let Some(n) = step_no {
+        cv.circle(108.0, 432.0, 54.0, GOLD, 1.0);
+        cv.circle(108.0, 432.0, 44.0, (255, 243, 214), 1.0);
+        pix.center(&mut cv, n, 108.0, 432.0, 40.0, INK, 0.0);
     }
     if scene == 8 {
-        pix.center(&mut cv, "FOLLOW ME", 566.0, 856.0, 58.0, CORAL, 2.0);
-        pix.center(&mut cv, "FOLLOW ME", 560.0, 850.0, 58.0, INK, 2.0);
-        tex.center(&mut cv, "follow", 600.0, 1078.0, 58.0, WHITE, 0.0);
+        pix.center(&mut cv, "FOLLOW ME", 546.0, 378.0, 56.0, CORAL, 2.0);
+        pix.center(&mut cv, "FOLLOW ME", 540.0, 372.0, 56.0, INK, 2.0);
     }
-    tex.center(&mut cv, PLATES[scene], 560.0, 1362.0, 40.0, (120, 112, 104), 0.0);
     let mv = if frame < d.mouth.len() { d.mouth[frame] } else { 0.0 };
     let asking = scene == 0;
     presenter(&mut cv, t, frame, scene, if asking { 0.0 } else { mv });
     questioner(&mut cv, tex, t, frame, mv, asking);
     if scene < 8 {
         let (label, bgc) = if asking { ("tanya:", GOLD) } else { ("jawab:", (165, 228, 195)) };
-        cv.rrect(185.0, 468.0, 78.0, 34.0, 30.0, bgc, 1.0);
-        tex.center(&mut cv, label, 185.0, 468.0, 42.0, INK, 0.0);
+        cv.rrect(185.0, 392.0, 78.0, 34.0, 30.0, bgc, 1.0);
+        tex.center(&mut cv, label, 185.0, 392.0, 42.0, INK, 0.0);
     }
     cv.px
 }
