@@ -1042,9 +1042,9 @@ fn render_frame(d: &Data, tex: &mut Texter, pix: &mut Texter, bg: &[u8], frame: 
     icon_badge(&mut cv, scene, t, slide);
     let step_no = match scene { 2 => Some("1"), 4 => Some("2"), 5 => Some("3"), 6 => Some("4"), _ => None };
     if let Some(n) = step_no {
-        cv.circle(108.0, 432.0, 54.0, GOLD, 1.0);
-        cv.circle(108.0, 432.0, 44.0, (255, 243, 214), 1.0);
-        pix.center(&mut cv, n, 108.0, 432.0, 40.0, INK, 0.0);
+        cv.circle(100.0, 338.0, 50.0, GOLD, 1.0);
+        cv.circle(100.0, 338.0, 41.0, (255, 243, 214), 1.0);
+        pix.center(&mut cv, n, 100.0, 338.0, 38.0, INK, 0.0);
     }
     if scene == 8 {
         pix.center(&mut cv, "FOLLOW ME", 546.0, 378.0, 56.0, CORAL, 2.0);
