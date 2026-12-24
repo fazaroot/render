@@ -1,3 +1,3 @@
-SMS yang mengaku dari bank, pemerintah, atau kurir belum tentu asli, karena nama pengirim dapat dipalsukan menyerupai instansi resmi. Cek nomor pengirimnya, jangan mengeklik tautan di dalam SMS, dan verifikasi melalui aplikasi atau nomor resmi instansi. Instansi asli tidak pernah meminta PIN, kode OTP, atau transfer biaya.
+SMS atas nama bank belum tentu asli. Pelaku dapat memakai pemancar BTS palsu sehingga telepon tersambung ke sinyal buatan, lalu SMS biasa masuk menyerupai instansi resmi dan mendesak penerima mengeklik tautan. Waspadai sinyal yang tiba-tiba turun ke 2G atau EDGE. Jangan mengeklik tautan SMS, jangan memberikan PIN atau kode OTP, dan lakukan pengecekan melalui aplikasi atau nomor resmi.
 
-#SMSPalsu #PenipuanOnline #KeamananDigital #AntiPenipuan #SnackVideo
+#SMSPalsu #BTSPalsu #PenipuanOnline #KeamananDigital #SnackVideo
