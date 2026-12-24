@@ -230,11 +230,11 @@ fn load_data(path: &str) -> Data {
     Data { words, mouth, dur, scenes, groups }
 }
 
-const TITLE: [&str; 2] = ["SMS PALSU", "BUKAN INSTANSI RESMI"];
-const PLATES: [&str; 9] = ["sms ngaku instansi?", "nama bisa dipalsukan",
-    "1. cek nomor pengirim", "nomor hp biasa? waspada",
-    "2. jangan klik link", "3. tidak minta pin/otp",
-    "4. cek jalur resmi", "cek dulu, jangan klik", "follow me!"];
+const TITLE: [&str; 2] = ["SMS PALSU", "SINYAL DIBAJAK"];
+const PLATES: [&str; 9] = ["kok bisa atas nama bank?", "alat bts palsu",
+    "hp tersambung otomatis", "nama mirip resmi",
+    "tanda: sinyal turun 2g", "1-2 jangan klik, pin/otp",
+    "3-4 cek resmi, 4g/5g", "sinyal bisa dibajak", "follow me!"];
 
 // ---------- soft central objects (box center 540,830) ----------
 fn phone(cv: &mut Canvas, cx: f32, cy: f32, hw: f32, hh: f32, screen: Col) {
@@ -653,7 +653,7 @@ fn presenter(cv: &mut Canvas, t: f32, frame: usize, scene: usize, mouth_v: f32) 
     } else {
         gu(cv, 6, 6, 1, 2, INK); gu(cv, 9, 6, 1, 2, INK);
     }
-    if [3].contains(&scene) {
+    if [3, 4].contains(&scene) {
         gu(cv, 5, 5, 2, 1, INK); gu(cv, 9, 5, 2, 1, INK);
     }
     if mouth_v > 0.08 {
@@ -769,54 +769,49 @@ type Seg = (&'static str, Col);
 fn scene_code(scene: usize) -> Vec<Vec<Seg>> {
     match scene {
         0 => vec![
-            vec![("// sms masuk", TOK_CMT)],
-            vec![("pengirim: ", TOK_VAR), ("\"BANK-RESMl\"", TOK_BAD)],
-            vec![("isi: ", TOK_VAR), ("\"paket tertahan!\"", TOK_STR)],
-            vec![("bantuan", TOK_VAR), (" = ", CODE_TXT), ("\"cair\"", TOK_STR),
-                 (";  ", CODE_TXT), ("// asli?", TOK_CMT)],
+            vec![("// sms masuk tiba-tiba", TOK_CMT)],
+            vec![("pengirim: ", TOK_VAR), ("\"BANK-RESMI\"", TOK_BAD)],
+            vec![("isi: ", TOK_VAR), ("\"klik link ini!\"", TOK_STR)],
+            vec![("// kok bisa? ini palsu?", TOK_CMT)],
         ],
         1 => vec![
-            vec![("// nama bisa dipalsukan", TOK_CMT)],
-            vec![("resmi: ", TOK_OK), ("BANK-RESMI", TOK_OK)],
-            vec![("palsu: BANK-RESM", CODE_TXT), ("l", TOK_BAD),
-                 ("  ", CODE_TXT), ("// beda huruf", TOK_CMT)],
-            vec![("// contoh fiktif saja", TOK_CMT)],
+            vec![("// pelaku memakai bts palsu", TOK_CMT)],
+            vec![("sinyal_palsu", TOK_VAR), (" = ", CODE_TXT), ("\"lebih kuat\"", TOK_STR), (";", CODE_TXT)],
+            vec![("sinyal_asli", TOK_VAR), (" = ", CODE_TXT), ("\"kalah\"", TOK_STR), (";", CODE_TXT)],
+            vec![("// hp diarahkan ke pemancar palsu", TOK_CMT)],
         ],
         2 => vec![
-            vec![("// langkah 1", TOK_CMT)],
-            vec![("cek", TOK_FN), ("(", CODE_TXT), ("nomor_pengirim", TOK_VAR), (");", CODE_TXT)],
-            vec![("// jangan buru-buru percaya", TOK_CMT)],
+            vec![("hp", TOK_VAR), (".", CODE_TXT), ("tersambung", TOK_FN), ("(", CODE_TXT), ("otomatis", TOK_VAR), (");", CODE_TXT)],
+            vec![("sms", TOK_VAR), (" = ", CODE_TXT), ("\"biasa\"", TOK_STR), (";  ", CODE_TXT), ("// bukan whatsapp", TOK_CMT)],
+            vec![("korban_sadar", TOK_VAR), (" = ", CODE_TXT), ("false", TOK_KW), (";", CODE_TXT)],
         ],
         3 => vec![
-            vec![("// bandingkan pengirimnya", TOK_CMT)],
-            vec![("resmi", TOK_OK), (" = ", CODE_TXT), ("nomor_resmi", TOK_VAR), (";", CODE_TXT)],
-            vec![("palsu", TOK_BAD), (" = ", CODE_TXT), ("nomor_hp_biasa", TOK_VAR), (";", CODE_TXT)],
-            vec![("// nama mirip, beda huruf", TOK_CMT)],
+            vec![("pengirim", TOK_VAR), (" = ", CODE_TXT), ("\"mirip resmi\"", TOK_BAD), (";", CODE_TXT)],
+            vec![("isi", TOK_VAR), (" = ", CODE_TXT), ("\"klik link!\"", TOK_STR), (";", CODE_TXT)],
+            vec![("// mendesak, link berbahaya", TOK_CMT)],
         ],
         4 => vec![
-            vec![("// langkah 2", TOK_CMT)],
-            vec![("klik_link", TOK_VAR), (" = ", CODE_TXT), ("false", TOK_KW), (";", CODE_TXT)],
-            vec![("// link sms jangan dibuka", TOK_CMT)],
+            vec![("// tanda-tanda waspada", TOK_CMT)],
+            vec![("sinyal: ", TOK_VAR), ("4G", TOK_OK), (" -> ", CODE_TXT), ("2G/EDGE", TOK_BAD)],
+            vec![("sms_masuk", TOK_VAR), (" = ", CODE_TXT), ("\"berkelompok\"", TOK_STR), (";", CODE_TXT)],
+            vec![("// apalagi saat di keramaian", TOK_CMT)],
         ],
         5 => vec![
-            vec![("// langkah 3", TOK_CMT)],
-            vec![("instansi_asli", TOK_TYPE), (".", CODE_TXT), ("minta", TOK_FN),
-                 ("(", CODE_TXT), ("PIN", TOK_VAR), (", ", CODE_TXT),
-                 ("OTP", TOK_VAR), (")", CODE_TXT)],
-            vec![("  = ", CODE_TXT), ("false", TOK_KW), (";  ", CODE_TXT),
-                 ("// tidak pernah", TOK_CMT)],
-            vec![("transfer_biaya", TOK_VAR), (" = ", CODE_TXT), ("false", TOK_KW), (";", CODE_TXT)],
+            vec![("// cara aman 1-2", TOK_CMT)],
+            vec![("klik_link_sms", TOK_VAR), (" = ", CODE_TXT), ("false", TOK_KW), (";", CODE_TXT)],
+            vec![("minta_pin_otp", TOK_VAR), (" = ", CODE_TXT), ("false", TOK_KW), (";", CODE_TXT)],
+            vec![("// instansi asli tidak pernah", TOK_CMT)],
         ],
         6 => vec![
-            vec![("// langkah 4", TOK_CMT)],
+            vec![("// cara aman 3-4", TOK_CMT)],
             vec![("aplikasi_resmi", TOK_FN), (".", CODE_TXT), ("buka", TOK_FN), ("();", CODE_TXT)],
-            vec![("nomor_resmi", TOK_VAR), (".", CODE_TXT), ("hubungi", TOK_FN), ("();", CODE_TXT)],
-            vec![("// cek sendiri, jalur resmi", TOK_CMT)],
+            vec![("mode_jaringan", TOK_VAR), (" = ", CODE_TXT), ("\"4G/5G only\"", TOK_STR), (";", CODE_TXT)],
+            vec![("// aktifkan bila hp bisa", TOK_CMT)],
         ],
         7 => vec![
-            vec![("// ingat", TOK_CMT)],
-            vec![("cek_dulu", TOK_FN), ("();", CODE_TXT)],
-            vec![("jangan_klik", TOK_FN), ("();", CODE_TXT)],
+            vec![("// ingat baik-baik", TOK_CMT)],
+            vec![("sinyal_bisa_dibajak", TOK_FN), ("();", CODE_TXT)],
+            vec![("jangan_klik_link_sms", TOK_FN), ("();", CODE_TXT)],
         ],
         _ => vec![
             vec![("// terima kasih sudah menonton", TOK_CMT)],
@@ -855,8 +850,9 @@ fn code_window(cv: &mut Canvas, tex: &mut Texter, d: &Data, scene: usize, t: f32
     }
     // lang label
     let lang = match scene {
-        1 | 3 => "bandingkan-pengirim.txt",
-        2 => "cek-nomor.txt",
+        1 | 2 => "sinyal-palsu.txt",
+        4 => "tanda-waspada.txt",
+        5 | 6 => "cara-aman.txt",
         _ => "cek-sms.txt",
     };
     tex.left(cv, lang, cx - hw + 140.0, dot_y, 30.0, CODE_LANG, 0.0);
@@ -881,7 +877,7 @@ fn code_window(cv: &mut Canvas, tex: &mut Texter, d: &Data, scene: usize, t: f32
     let lines = scene_code(scene);
     // active header rows get the line-hover wash, stronger for video
     let active_rows: &[usize] = match scene {
-        1 => &[1, 2], 3 => &[1, 2], _ => &[],
+        4 => &[1, 2], _ => &[],
     };
     let mut row = 0usize;
     let mut draw_row = |tex: &mut Texter, cv: &mut Canvas, row: usize| {
@@ -970,7 +966,7 @@ fn code_window(cv: &mut Canvas, tex: &mut Texter, d: &Data, scene: usize, t: f32
 
 
 // soft lively icon badge overlapping the window's top-right corner
-fn icon_badge(cv: &mut Canvas, scene: usize, t: f32, slide: f32) {
+fn icon_badge(cv: &mut Canvas, tex: &mut Texter, scene: usize, t: f32, slide: f32) {
     let bob = (t * 2.2).sin() * 9.0;
     let (cx, cy) = (958.0 + slide, 388.0 + bob);
     cv.circle(cx, cy, 84.0, (255, 240, 214), 0.55);
@@ -981,14 +977,45 @@ fn icon_badge(cv: &mut Canvas, scene: usize, t: f32, slide: f32) {
         (d - 66.0).abs() - 3.0
     });
     match scene {
-        0 => { chat_bubble(cv, cx, cy - 6.0, 44.0, (214, 234, 252));
-               warn_tri(cv, cx, cy - 8.0, 30.0); }
-        1 | 3 => { magnifier(cv, cx - 6.0, cy - 6.0, 34.0); eye(cv, cx - 6.0, cy - 6.0, 24.0); }
-        2 => { magnifier(cv, cx - 6.0, cy - 6.0, 34.0); eye(cv, cx - 6.0, cy - 6.0, 24.0); }
-        4 => warn_tri(cv, cx, cy, 40.0),
-        5 => lock(cv, cx, cy - 8.0, 40.0, GOLD),
-        6 | 7 => { shield(cv, cx, cy, 42.0, (110, 200, 155), (165, 228, 195));
-                   check(cv, cx, cy - 3.0, 24.0, INK); }
+        0 => { // sms envelope claiming to be a bank
+            cv.rrect(cx, cy + 4.0, 46.0, 32.0, 12.0, (214, 234, 252), 1.0);
+            cv.poly(&[(cx - 46.0, cy - 24.0), (cx + 46.0, cy - 24.0), (cx, cy + 14.0)], SKY, 1.0);
+            warn_tri(cv, cx + 34.0, cy - 34.0, 24.0);
+        }
+        1 => { // fake BTS tower with strong signal waves
+            cv.capsule(cx, cy - 38.0, cx - 26.0, cy + 44.0, 7.0, CORAL, 1.0);
+            cv.capsule(cx, cy - 38.0, cx + 26.0, cy + 44.0, 7.0, CORAL, 1.0);
+            cv.capsule(cx - 17.0, cy + 8.0, cx + 17.0, cy + 8.0, 6.0, CORAL, 1.0);
+            cv.circle(cx, cy - 42.0, 10.0, CORAL, 1.0);
+            wifi_icon(cv, cx, cy - 18.0, 52.0, CORAL, t);
+        }
+        2 => { // phone auto-connecting to the fake signal
+            phone(cv, cx - 16.0, cy + 8.0, 30.0, 48.0, (214, 234, 252));
+            wifi_icon(cv, cx + 30.0, cy - 26.0, 44.0, CORAL, t);
+            cv.circle(cx - 16.0, cy - 12.0, 9.0, CORAL, 1.0);
+        }
+        3 => { // envelope with official-looking sender, crossed
+            bank_building(cv, cx, cy - 22.0, 40.0);
+            cv.rrect(cx, cy + 34.0, 44.0, 15.0, 8.0, (252, 222, 222), 1.0);
+            cv.capsule(cx - 38.0, cy + 20.0, cx + 38.0, cy + 48.0, 7.0, CORAL, 1.0);
+            cv.capsule(cx + 38.0, cy + 20.0, cx - 38.0, cy + 48.0, 7.0, CORAL, 1.0);
+        }
+        4 => { // crowd + signal dropping to 2G
+            face(cv, cx - 32.0, cy + 18.0, 26.0, (255, 224, 196), false);
+            face(cv, cx + 32.0, cy + 18.0, 26.0, (255, 214, 178), false);
+            face(cv, cx, cy + 30.0, 28.0, (255, 224, 196), true);
+            tex.center(cv, "2G", cx, cy - 38.0, 40.0, CORAL, 0.0);
+        }
+        5 => { // do not click / never share PIN-OTP: lock
+            lock(cv, cx, cy - 6.0, 42.0, GOLD);
+        }
+        6 => { // official app check + 4G/5G lock
+            shield(cv, cx - 18.0, cy, 40.0, (110, 200, 155), (165, 228, 195));
+            check(cv, cx - 18.0, cy - 3.0, 22.0, INK);
+            tex.center(cv, "4G", cx + 36.0, cy + 6.0, 36.0, (80, 165, 120), 0.0);
+        }
+        7 => { shield(cv, cx, cy, 42.0, (110, 200, 155), (165, 228, 195));
+               check(cv, cx, cy - 3.0, 24.0, INK); }
         _ => bell(cv, cx, cy - 10.0, 38.0, GOLD, t),
     }
 }
@@ -1039,12 +1066,12 @@ fn render_frame(d: &Data, tex: &mut Texter, pix: &mut Texter, bg: &[u8], frame: 
     }
     // running narration typed INSIDE the pre/code block, no outside caption
     code_window(&mut cv, tex, d, scene, t, slide);
-    icon_badge(&mut cv, scene, t, slide);
-    let step_no = match scene { 2 => Some("1"), 4 => Some("2"), 5 => Some("3"), 6 => Some("4"), _ => None };
+    icon_badge(&mut cv, tex, scene, t, slide);
+    let step_no = match scene { 5 => Some("1-2"), 6 => Some("3-4"), _ => None };
     if let Some(n) = step_no {
         cv.circle(100.0, 338.0, 50.0, GOLD, 1.0);
         cv.circle(100.0, 338.0, 41.0, (255, 243, 214), 1.0);
-        pix.center(&mut cv, n, 100.0, 338.0, 38.0, INK, 0.0);
+        pix.center(&mut cv, n, 100.0, 338.0, 26.0, INK, 0.0);
     }
     if scene == 8 {
         pix.center(&mut cv, "FOLLOW ME", 546.0, 378.0, 56.0, CORAL, 2.0);
