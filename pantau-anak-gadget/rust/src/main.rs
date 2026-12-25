@@ -784,7 +784,7 @@ fn scene_code(scene: usize) -> Vec<Vec<Seg>> {
         3 => vec![
             vec![("// langkah 2: cek aplikasi", TOK_CMT)],
             vec![("daftar_aplikasi", TOK_FN), ("();", CODE_TXT)],
-            vec![("kalkulator", TOK_BAD), (" = ", CODE_TXT), (""brankas foto?"", TOK_STR), (";", CODE_TXT)],
+            vec![("kalkulator", TOK_BAD), (" = ", CODE_TXT), ("\"brankas foto?\"", TOK_STR), (";", CODE_TXT)],
         ],
         4 => vec![
             vec![("// langkah 3: folder tersembunyi", TOK_CMT)],
@@ -798,7 +798,7 @@ fn scene_code(scene: usize) -> Vec<Vec<Seg>> {
         ],
         6 => vec![
             vec![("// langkah 5: sepakati aturan", TOK_CMT)],
-            vec![("hp", TOK_VAR), (" = ", CODE_TXT), (""ruang keluarga"", TOK_STR), (";", CODE_TXT)],
+            vec![("hp", TOK_VAR), (" = ", CODE_TXT), ("\"ruang keluarga\"", TOK_STR), (";", CODE_TXT)],
             vec![("orang_tua", TOK_VAR), (".", CODE_TXT), ("tahu_sandi", TOK_FN), ("();", CODE_TXT)],
         ],
         7 => vec![
