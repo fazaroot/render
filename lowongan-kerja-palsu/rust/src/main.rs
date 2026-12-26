@@ -773,7 +773,7 @@ fn scene_code(scene: usize) -> Vec<Vec<Seg>> {
         ],
         1 => vec![
             vec![("// itu penipuan", TOK_CMT)],
-            vec![("perusahaan_asli", TOK_OK), (".", CODE_TXT), ("minta_uang", TOK_BAD), (" = ", CODE_TXT), ("tidak_pernah", TOK_OK), (";", CODE_TXT)],
+            vec![("perusahaan_asli", TOK_OK), (" = ", CODE_TXT), ("\"tidak minta uang\"", TOK_STR), (";", CODE_TXT)],
         ],
         2 => vec![
             vec![("// modus biaya palsu", TOK_CMT)],
@@ -788,7 +788,7 @@ fn scene_code(scene: usize) -> Vec<Vec<Seg>> {
         4 => vec![
             vec![("// kantornya meragukan", TOK_CMT)],
             vec![("alamat_kantor", TOK_BAD), (" = ", CODE_TXT), ("\"tidak jelas\"", TOK_STR), (";", CODE_TXT)],
-            vec![("nama_perusahaan", TOK_BAD), (" = ", CODE_TXT), ("meniru_yang_terkenal", TOK_BAD), (";", CODE_TXT)],
+            vec![("nama", TOK_BAD), (" = ", CODE_TXT), ("\"meniru yang terkenal\"", TOK_STR), (";", CODE_TXT)],
         ],
         5 => vec![
             vec![("// diburu-buru transfer", TOK_CMT)],
@@ -807,7 +807,7 @@ fn scene_code(scene: usize) -> Vec<Vec<Seg>> {
         ],
         8 => vec![
             vec![("// ingat ini", TOK_CMT)],
-            vec![("biaya_rekrutmen", TOK_VAR), (" = ", CODE_TXT), ("ditanggung_perusahaan", TOK_OK), (";", CODE_TXT)],
+            vec![("biaya", TOK_VAR), (" = ", CODE_TXT), ("ditanggung_perusahaan", TOK_OK), (";", CODE_TXT)],
             vec![("pelamar_membayar", TOK_BAD), (" = ", CODE_TXT), ("jangan", TOK_OK), (";", CODE_TXT)],
         ],
         9 => vec![
