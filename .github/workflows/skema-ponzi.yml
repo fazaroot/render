@@ -36,12 +36,16 @@ jobs:
       - name: Render + encode (Rust pipes rawvideo to ffmpeg)
         working-directory: skema-ponzi
         run: |
-          ./rust/target/release/soft-render .
+          set -o pipefail
+          RUST_BACKTRACE=1 ./rust/target/release/soft-render . 2>&1 | tee render.log
           ffprobe -v error -show_entries format=duration,size -of default=nw=1 SKEMA_PONZI_1080x1920.mp4
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: skema-ponzi
           path: |
             skema-ponzi/SKEMA_PONZI_1080x1920.mp4
             skema-ponzi/caption.txt
+            skema-ponzi/render.log
+            skema-ponzi/audio/timings.txt
           retention-days: 14
