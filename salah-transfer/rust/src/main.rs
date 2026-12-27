@@ -225,7 +225,11 @@ fn load_data(path: &str) -> Data {
         else { (ws[0].0, ws[ws.len() - 1].1) }
     }).collect();
     scenes[0].0 = 0.0;
-    for k in 1..12 { scenes[k].0 = scenes[k - 1].1; }
+    // hold previous scene through the narration gap; switch just before speech
+    for k in 1..12 {
+        scenes[k].0 = (scenes[k].0 - 0.2).max(scenes[k - 1].0 + 0.5);
+        scenes[k - 1].1 = scenes[k].0;
+    }
     scenes[11].1 = dur;
     Data { words, mouth, dur, scenes, groups }
 }
