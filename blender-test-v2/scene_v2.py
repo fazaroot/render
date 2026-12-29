@@ -209,10 +209,10 @@ for side in (-1,1):
     sphere("cheek",(0.26*side,-0.28,0.13),(0.075,0.03,0.055),PINK,parent_obj=head)
 sphere("nose",(0,-0.365,0.18),(0.05,0.045,0.055),SKIND,parent_obj=head)
 sphere("mouth",(0,-0.31,0.04),(0.185,0.05,0.12),MOUTH,parent_obj=head)
-sphere("teeth",(0,-0.34,0.095),(0.13,0.028,0.035),WHITE,parent_obj=head)
+sphere("teeth",(0,-0.33,0.095),(0.13,0.028,0.035),WHITE,parent_obj=head)
 sphere("tongue",(0,-0.345,-0.005),(0.095,0.03,0.042),PINK,parent_obj=head)
 for ang in (38,-38):
-    box("scar",(0.22,-0.35,0.155),(0.11,0.018,0.024),SCAR,parent_obj=head,
+    box("scar",(0.20,-0.322,0.155),(0.10,0.014,0.022),SCAR,parent_obj=head,
         rot=(0,0,math.radians(ang)))
 
 # World bright
