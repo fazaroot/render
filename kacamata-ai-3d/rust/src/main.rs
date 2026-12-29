@@ -1262,7 +1262,7 @@ fn main() {
                "-i", &bg_video,
                "-i", &format!("{}/audio/vo.wav", base),
                "-filter_complex",
-               "[1:v]eq=saturation=1.32:brightness=0.05:contrast=1.03:gamma=1.04,colorbalance=rs=0.10:gs=0.03:bs=-0.08:rm=0.06:bm=-0.05[bg];[bg][0:v]overlay=0:0:format=auto[v]",
+               "[1:v]scale=1080:1920:flags=lanczos,eq=saturation=1.32:brightness=0.05:contrast=1.03:gamma=1.04,colorbalance=rs=0.10:gs=0.03:bs=-0.08:rm=0.06:bm=-0.05[bg];[bg][0:v]overlay=0:0:format=auto[v]",
                "-map", "[v]", "-map", "2:a",
                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
                "-preset", "medium", "-c:a", "aac", "-b:a", "160k",
