@@ -28,7 +28,7 @@ sc = bpy.context.scene
 sc.frame_start, sc.frame_end = 1, FRAMES
 sc.render.fps = 30
 sc.render.resolution_x, sc.render.resolution_y = 1080, 1920
-sc.render.resolution_percentage = 100
+sc.render.resolution_percentage = 67  # 720x1280, upscale saat composite
 try:
     sc.render.image_settings.media_type = 'VIDEO'
 except Exception:
@@ -36,13 +36,13 @@ except Exception:
 sc.render.image_settings.file_format = 'FFMPEG'
 sc.render.ffmpeg.format = 'MPEG4'
 sc.render.ffmpeg.codec = 'H264'
-sc.render.ffmpeg.constant_rate_factor = 'HIGH'
+sc.render.ffmpeg.constant_rate_factor = 'MEDIUM'
 sc.render.filepath = OUT
 sc.view_settings.view_transform = 'Standard'
 sc.render.engine = 'BLENDER_WORKBENCH'
 sh = sc.display.shading
 sh.light = 'STUDIO'; sh.color_type = 'TEXTURE'
-sh.show_shadows = True; sh.show_cavity = True
+sh.show_shadows = True; sh.show_cavity = False
 sh.cavity_type = 'BOTH'
 sh.studiolight_rotate_z = 0.6
 sh.background_type = 'WORLD'
@@ -83,7 +83,7 @@ def box(name, loc, scale, material, rot=(0,0,0)):
     return o
 
 def sphere(name, loc, scale, material):
-    bpy.ops.mesh.primitive_uv_sphere_add(location=loc, segments=32, ring_count=16)
+    bpy.ops.mesh.primitive_uv_sphere_add(location=loc, segments=20, ring_count=12)
     o=bpy.context.object; o.name=name; o.scale=scale
     bpy.ops.object.shade_smooth()
     if material: o.data.materials.append(material)
@@ -119,12 +119,12 @@ def glasses(name, cx, cy, cz, gsc, material, yaw=0.0):
         bpy.ops.mesh.primitive_torus_add(location=(sx*0.11*gsc, 0, 0),
             rotation=(math.radians(90), 0, 0),
             major_radius=0.095*gsc, minor_radius=0.016*gsc,
-            major_segments=28, minor_segments=10)
+            major_segments=20, minor_segments=8)
         t = bpy.context.object; t.scale = (1.0, 0.82, 1.0)
         t.data.materials.append(material); parts.append(t)
         bpy.ops.mesh.primitive_circle_add(location=(sx*0.11*gsc, 0.004, 0),
             rotation=(math.radians(90), 0, 0),
-            radius=0.088*gsc, vertices=28, fill_type='NGON')
+            radius=0.088*gsc, vertices=20, fill_type='NGON')
         lens = bpy.context.object; lens.scale = (1.0, 0.82, 1.0)
         lens.data.materials.append(PANE); parts.append(lens)
         # gagang ke belakang
