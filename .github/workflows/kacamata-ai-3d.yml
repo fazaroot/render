@@ -1,0 +1,117 @@
+name: Kacamata AI 3D Blender render
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "preview or full"
+        required: true
+        default: "preview"
+  push:
+    paths:
+      - "kacamata-ai-3d/**"
+      - ".github/workflows/kacamata-ai-3d.yml"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      MODE: ${{ github.event.inputs.mode || 'preview' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender + xvfb + ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq blender xvfb ffmpeg libgl1-mesa-dri python3-numpy
+          blender --version | head -2
+          echo "MODE=$MODE"
+      - name: Download CC0 anime character (VRoid HairSample_Male, no login)
+        working-directory: kacamata-ai-3d
+        run: |
+          set -ex
+          curl -fL -o HairSample_Male.vrm "https://raw.githubusercontent.com/madjin/vrm-samples/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta/HairSample_Male.vrm"
+          cp HairSample_Male.vrm model.glb
+          ls -la HairSample_Male.vrm
+      - name: Download Quaternius UAL1 Standard CC0 (anonymous itch, no login)
+        working-directory: kacamata-ai-3d
+        run: |
+          set -ex
+          URL=$(curl -s -X POST 'https://quaternius.itch.io/universal-animation-library/file/17958403?source=game_download&as_props=1' | python3 -c 'import json,sys; print(json.load(sys.stdin)["url"])')
+          curl -fL -o ual1.zip "$URL"
+          echo "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724  ual1.zip" | sha256sum -c -
+          unzip -o -q ual1.zip
+          cp "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb" anim.glb
+          ls -la anim.glb
+      - uses: actions/setup-python@v5
+        if: env.MODE == 'full'
+        with:
+          python-version: "3.12"
+      - name: Narration Ardi + alignment (full only, TTS prep)
+        if: env.MODE == 'full'
+        working-directory: kacamata-ai-3d
+        run: |
+          pip install -q pillow numpy soundfile edge-tts faster-whisper
+          python audio/narrate_align.py
+          head -5 audio/timings.txt
+      - name: Blender render (preview stills or full animation)
+        working-directory: kacamata-ai-3d
+        run: |
+          set -ex
+          export LIBGL_ALWAYS_SOFTWARE=1
+          if [ "$MODE" = "full" ]; then PREV=""; else PREV="1"; fi
+          time xvfb-run -a -s "-screen 0 1280x1024x24" \
+            env PREVIEW=$PREV OUT=$PWD/BLENDER_3D_RAW.mp4 MODEL=$PWD/model.glb ANIM=$PWD/anim.glb \
+            TIMINGS=$PWD/audio/timings.txt \
+            blender -b --python scene_3d.py 2>&1 | tee render.log
+          grep -E "DUR|FACE|SHAPE|KEY BLOCKS|BBOX|MAP|HSCALE|PREVIEW|Error|Traceback" render.log || true
+          ls -la
+      - name: Build Rust overlay + composite (full only)
+        if: env.MODE == 'full'
+        working-directory: kacamata-ai-3d
+        run: |
+          set -ex
+          curl -sL -o fonts/PressStart2P-Regular.ttf \
+            https://github.com/google/fonts/raw/main/ofl/pressstart2p/PressStart2P-Regular.ttf
+          cd rust && cargo build --release && cd ..
+          export FONT_PATH=$PWD/fonts/CourierPrime-Bold.ttf
+          export PIXEL_FONT_PATH=$PWD/fonts/PressStart2P-Regular.ttf
+          export BG_VIDEO=$PWD/BLENDER_3D_RAW.mp4
+          set -o pipefail
+          ./rust/target/release/soft-render . 2>&1 | tee overlay.log
+          ffprobe -v error -show_entries stream=width,height,r_frame_rate,codec_name -show_entries format=duration,size -of default=nw=1 KACAMATA_AI_3D_1080x1920.mp4
+      - name: Check frames + mouth crop pair (full only)
+        if: env.MODE == 'full'
+        working-directory: kacamata-ai-3d
+        run: |
+          set -ex
+          mkdir -p check
+          for t in 2 8 18 26 36 43 58 65; do
+            ffmpeg -y -v error -ss $t -i KACAMATA_AI_3D_1080x1920.mp4 -frames:v 1 check/f_$t.png
+          done
+          ffmpeg -y -v error -i check/f_2.png -i check/f_8.png -i check/f_18.png -i check/f_26.png -i check/f_36.png -i check/f_43.png -i check/f_58.png -i check/f_65.png \
+            -filter_complex "[0][1][2][3][4][5][6][7]hstack=inputs=8,scale=2400:-1" check/sheet.jpg
+          # loud vs silent frame from mouth envelope, face crop upper-centre
+          python3 - <<'EOF'
+          lines=open('audio/timings.txt').read().splitlines()
+          mouth=[float(x) for x in [l for l in lines if l.startswith('MOUTH')][0].split()[1:]]
+          loud=max(range(300,len(mouth)), key=lambda i: mouth[i])
+          quiet=min((i for i in range(300,len(mouth)) if mouth[i]==0), key=lambda i: abs(i-loud), default=330)
+          print(loud/30, quiet/30)
+          open('check/mouth_times.txt','w').write(f"{loud/30:.3f} {quiet/30:.3f}\n")
+          EOF
+          read LOUD QUIET < check/mouth_times.txt
+          ffmpeg -y -v error -ss $LOUD -i KACAMATA_AI_3D_1080x1920.mp4 -frames:v 1 -vf "crop=620:620:230:180,scale=620:620" check/mouth_open.png
+          ffmpeg -y -v error -ss $QUIET -i KACAMATA_AI_3D_1080x1920.mp4 -frames:v 1 -vf "crop=620:620:230:180,scale=620:620" check/mouth_closed.png
+          ffmpeg -y -v error -i check/mouth_open.png -i check/mouth_closed.png -filter_complex "[0][1]hstack=inputs=2" check/mouth_pair.jpg
+          ls -la check/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kacamata-ai-3d-${{ env.MODE }}
+          path: |
+            kacamata-ai-3d/KACAMATA_AI_3D_1080x1920.mp4
+            kacamata-ai-3d/preview_*.png
+            kacamata-ai-3d/check/
+            kacamata-ai-3d/render.log
+            kacamata-ai-3d/overlay.log
+            kacamata-ai-3d/audio/timings.txt
+          retention-days: 14
