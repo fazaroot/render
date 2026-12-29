@@ -1,0 +1,54 @@
+name: Blender test v3 render
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "blender-test-v3/**"
+      - ".github/workflows/blender-test-v3.yml"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender + xvfb + ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq blender xvfb ffmpeg libgl1-mesa-dri
+          blender --version | head -2
+      - name: Download CC0 character (KayKit Adventurers, no login)
+        working-directory: blender-test-v3
+        run: |
+          set -ex
+          curl -fL -o Rogue.glb "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Characters/gltf/Rogue.glb"
+          ls -la Rogue.glb
+      - name: Render Workbench + colour grade + check frames
+        working-directory: blender-test-v3
+        run: |
+          set -ex
+          export LIBGL_ALWAYS_SOFTWARE=1
+          time xvfb-run -a -s "-screen 0 1280x1024x24" \
+            env OUT=$PWD/BLENDER_TEST_V3_RAW.mp4 MODEL=$PWD/Rogue.glb \
+            blender -b --python scene_v3.py 2>&1 | tee render.log
+          grep -E "IMPORTED|ACTIONS|PICKED|BBOX|HIDDEN" render.log || true
+          ffmpeg -y -i BLENDER_TEST_V3_RAW.mp4 \
+            -vf "eq=saturation=1.25:brightness=0.02:contrast=1.04" \
+            -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium -an \
+            BLENDER_TEST_V3_1080x1920.mp4
+          mkdir -p check
+          for t in 0.5 2.5 4.5 6.5 7.7; do
+            ffmpeg -y -v error -ss $t -i BLENDER_TEST_V3_1080x1920.mp4 -frames:v 1 check/f_$t.png
+          done
+          ffmpeg -y -v error -i check/f_0.5.png -i check/f_2.5.png -i check/f_4.5.png -i check/f_6.5.png -i check/f_7.7.png \
+            -filter_complex "[0][1][2][3][4]hstack=inputs=5,scale=1800:-1" check/sheet.jpg
+          ls -la *.mp4 check/
+          ffprobe -v error -show_entries stream=width,height,r_frame_rate,codec_name -show_entries format=duration,size -of default=nw=1 BLENDER_TEST_V3_1080x1920.mp4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blender-test-v3
+          path: |
+            blender-test-v3/BLENDER_TEST_V3_1080x1920.mp4
+            blender-test-v3/check/
+            blender-test-v3/render.log
+          retention-days: 14
