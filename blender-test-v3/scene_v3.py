@@ -43,7 +43,6 @@ world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
 def mat(name, rgb):
     """Solid-colour material with a tiny image texture so Workbench TEXTURE mode shows it."""
     img = bpy.data.images.new(name + "_tex", 4, 4)
-    img.pixels = list(rgb) + [1.0]
     img.pixels = (list(rgb) + [1.0]) * 16
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree
