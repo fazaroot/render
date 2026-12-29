@@ -99,8 +99,8 @@ box("picframe",(2.8,3.15,2.65),(1.6,0.1,1.2),WOOD)
 box("pic",(2.8,3.08,2.65),(1.4,0.06,1.0),SKY)
 sphere("pic_sun",(2.45,3.03,2.88),(0.17,0.04,0.17),GOLD)
 sphere("pic_hill",(3.05,3.03,2.35),(0.48,0.04,0.24),MINT)
-cyl("rug",(0,0.15,0.02),2.0,0.04,CORAL)
-cyl("rug2",(0,0.15,0.045),1.55,0.02,CREAM)
+cyl("rug",(0,0.35,0.02),1.45,0.04,CORAL)
+cyl("rug2",(0,0.35,0.045),1.1,0.02,CREAM)
 box("sofa_base",(3.7,2.3,0.45),(2.5,1.0,0.55),MINT)
 box("sofa_back",(3.7,2.75,0.98),(2.5,0.3,0.85),MINT)
 box("sofa_armL",(2.55,2.3,0.75),(0.32,1.0,0.72),MINT)
@@ -137,6 +137,10 @@ for m in bpy.data.materials:
     except Exception:
         pass
 
+for o in imported:
+    if o.name.startswith("Icosphere"):
+        o.hide_render = True; o.hide_viewport = True
+        print("HIDDEN non-character mesh:", o.name)
 root = bpy.data.objects.new("RigRoot", None)
 sc.collection.objects.link(root)
 for o in [o for o in imported if o.parent is None]:
@@ -144,7 +148,7 @@ for o in [o for o in imported if o.parent is None]:
 bpy.context.view_layer.update()
 mins = Vector((1e9,)*3); maxs = Vector((-1e9,)*3)
 for o in imported:
-    if o.type == 'MESH':
+    if o.type == 'MESH' and not o.hide_render:
         for c in o.bound_box:
             w = o.matrix_world @ Vector(c)
             mins = Vector(map(min, mins, w)); maxs = Vector(map(max, maxs, w))
@@ -278,6 +282,9 @@ for o in imported:
             if "blink" in ln and "half" not in ln:
                 blink_keys.append(kb)
 print("SHAPE smile:", [k.name for k in smile_keys], "blink:", [k.name for k in blink_keys])
+for o in imported:
+    if o.type == 'MESH' and o.data.shape_keys:
+        print("KEYS", o.name, [k.name for k in o.data.shape_keys.key_blocks])
 
 hips_pb = arm.pose.bones[HIPS]
 for f in range(1, FRAMES + 1):
@@ -324,7 +331,7 @@ def key_root(frame, loc, yaw):
     root.rotation_euler = (0, 0, yaw)
     root.keyframe_insert("location", frame=frame)
     root.keyframe_insert("rotation_euler", frame=frame)
-key_root(1, (-1.5, 0.15, z0), yaw_walk)
+key_root(1, (-1.25, 0.15, z0), yaw_walk)
 key_root(WALK_END, (0.05, 0.15, z0), yaw_walk)
 key_root(WALK_END + 22, (0.05, 0.15, z0), yaw_cam)
 key_root(FRAMES, (0.05, 0.15, z0), yaw_cam)
@@ -335,12 +342,12 @@ cam = bpy.data.objects.new("Cam", cam_data)
 sc.collection.objects.link(cam); sc.camera = cam
 target = bpy.data.objects.new("Target", None)
 sc.collection.objects.link(target)
-target.location = (-0.45, 0.25, 0.95)
+target.location = (-0.4, 0.25, 0.92)
 con = cam.constraints.new('TRACK_TO')
 con.target = target; con.track_axis = 'TRACK_NEGATIVE_Z'; con.up_axis = 'UP_Y'
-cam.location = (0.55, -3.6, 1.7); cam.keyframe_insert("location", frame=1)
+cam.location = (0.5, -2.95, 1.6); cam.keyframe_insert("location", frame=1)
 target.keyframe_insert("location", frame=1)
-cam.location = (0.35, -3.15, 1.55); cam.keyframe_insert("location", frame=FRAMES)
+cam.location = (0.3, -2.6, 1.5); cam.keyframe_insert("location", frame=FRAMES)
 target.location = (0.05, 0.15, 0.98); target.keyframe_insert("location", frame=FRAMES)
 
 sun_data = bpy.data.lights.new("Sun", 'SUN'); sun_data.energy = 3
