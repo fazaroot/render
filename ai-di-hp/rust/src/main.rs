@@ -636,7 +636,7 @@ fn presenter(cv: &mut Canvas, t: f32, frame: usize, scene: usize, mouth_v: f32) 
     // 3D-per-frame walk: paces across the room floor, legs step, body bobs,
     // arms swing, sprite mirrors when turning, contact shadow follows.
     let cell = 8i32;
-    let feet = 1752i32;
+    let feet = 1824i32;
     // ping-pong walk between x 120 and 600 (7s each way), ease at turns
     let cyc = (t / 7.0) % 2.0;
     let (prog, dir) = if cyc < 1.0 { (cyc, 1i32) } else { (2.0 - cyc, -1i32) };
@@ -712,7 +712,7 @@ fn presenter(cv: &mut Canvas, t: f32, frame: usize, scene: usize, mouth_v: f32) 
 fn questioner(cv: &mut Canvas, tex: &mut Texter, t: f32, frame: usize, mouth_v: f32, active: bool) {
     let cell = 6i32;
     let ox = 850i32;
-    let feet = 1752i32;
+    let feet = 1824i32;
     let oy = feet - 48 * cell;
     let sway = (t * 2.4 + 1.0).sin().round() as i32;
     let g = |cv: &mut Canvas, cx: i32, cy: i32, w: i32, h: i32, c: Col| {
@@ -861,10 +861,10 @@ fn scene_code(scene: usize) -> Vec<Vec<Seg>> {
             vec![("bijak", TOK_OK), (" = ", CODE_TXT), ("\"selalu\"", TOK_STR), (";", CODE_TXT)],
         ],
         _ => vec![
-            vec![("// terima kasih sudah menonton", TOK_CMT)],
+            vec![("// terima kasih", TOK_CMT)],
             vec![("follow_me", TOK_FN), ("();", CODE_TXT)],
             vec![("bagikan_ke_keluarga", TOK_FN), ("();", CODE_TXT)],
-            vec![("sampai_jumpa", TOK_VAR), (" = ", CODE_TXT), ("\"video berikutnya\"", TOK_STR), (";", CODE_TXT)],
+            vec![("sampai_jumpa", TOK_VAR), (" = ", CODE_TXT), ("\"video depan\"", TOK_STR), (";", CODE_TXT)],
         ],
     }
 }
@@ -1252,14 +1252,14 @@ fn room(cv: &mut Canvas, t: f32) {
         cv.capsule(hx, 250.0, 540.0 + (hx - 540.0) * 2.2, 0.0, 5.0, (225, 214, 196), 0.9);
     }
     // back-wall decor above code window: clock + picture frames
-    cv.circle(205.0, 345.0, 46.0, WHITE, 1.0);
-    cv.sdf((155.0, 295.0, 255.0, 395.0), CORAL, 1.0, |x, y| {
-        let d = ((x - 205.0) * (x - 205.0) + (y - 345.0) * (y - 345.0)).sqrt();
-        (d - 46.0).abs() - 6.0
+    cv.circle(848.0, 318.0, 42.0, WHITE, 1.0);
+    cv.sdf((802.0, 272.0, 894.0, 364.0), CORAL, 1.0, |x, y| {
+        let d = ((x - 848.0) * (x - 848.0) + (y - 318.0) * (y - 318.0)).sqrt();
+        (d - 42.0).abs() - 6.0
     });
     let ha = t * 0.5;
-    cv.capsule(205.0, 345.0, 205.0 + ha.cos() * 26.0, 345.0 + ha.sin() * 26.0, 5.0, INK, 1.0);
-    cv.capsule(205.0, 345.0, 205.0 + (ha * 4.0).cos() * 36.0, 345.0 + (ha * 4.0).sin() * 36.0, 4.0, CORAL, 1.0);
+    cv.capsule(848.0, 318.0, 848.0 + ha.cos() * 24.0, 318.0 + ha.sin() * 24.0, 5.0, INK, 1.0);
+    cv.capsule(848.0, 318.0, 848.0 + (ha * 4.0).cos() * 33.0, 318.0 + (ha * 4.0).sin() * 33.0, 4.0, CORAL, 1.0);
     // floor perspective: longitudinal lines to vanishing area
     for i in 0..9 {
         let hx = 120.0 + i as f32 * 105.0;
