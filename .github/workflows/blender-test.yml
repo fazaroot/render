@@ -1,0 +1,42 @@
+name: Blender test render
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "blender-test/**"
+      - ".github/workflows/blender-test.yml"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender + xvfb + ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq blender xvfb ffmpeg libgl1-mesa-dri
+          blender --version | head -2
+      - name: Render (EEVEE software GL, fallback Cycles CPU)
+        working-directory: blender-test
+        run: |
+          set -x
+          export LIBGL_ALWAYS_SOFTWARE=1
+          time xvfb-run -a -s "-screen 0 1280x1024x24" \
+            env ENGINE=EEVEE OUT=$PWD/BLENDER_TEST_1080x1920.mp4 \
+            blender -b --python scene.py 2>&1 | tee render-eevee.log
+          if [ ! -s BLENDER_TEST_1080x1920.mp4 ]; then
+            echo "EEVEE produced nothing, falling back to Cycles CPU"
+            time env ENGINE=CYCLES OUT=$PWD/BLENDER_TEST_1080x1920.mp4 \
+              blender -b --python scene.py 2>&1 | tee render-cycles.log
+          fi
+          ls -la *.mp4
+          ffprobe -v error -show_entries stream=width,height,r_frame_rate,codec_name -show_entries format=duration,size -of default=nw=1 BLENDER_TEST_1080x1920.mp4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blender-test
+          path: |
+            blender-test/BLENDER_TEST_1080x1920.mp4
+            blender-test/render-eevee.log
+            blender-test/render-cycles.log
+          retention-days: 14
