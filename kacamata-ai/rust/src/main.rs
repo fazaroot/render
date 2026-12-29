@@ -1138,9 +1138,11 @@ fn icon_badge(cv: &mut Canvas, tex: &mut Texter, scene: usize, t: f32, slide: f3
                sparkle(cv, cx - 42.0, cy - 38.0, 13.0, GOLD); }
         3 => { eye(cv, cx - 14.0, cy - 12.0, 44.0);
                magnifier(cv, cx + 30.0, cy + 26.0, 30.0); }
-        4 => { chat_bubble(cv, cx - 16.0, cy - 22.0, 44.0, (214, 234, 252));
-               chat_bubble(cv, cx + 18.0, cy + 26.0, 40.0, (214, 245, 226));
-               sparkle(cv, cx + 44.0, cy - 40.0, 13.0, GOLD); }
+        4 => { cv.rrect(cx - 18.0, cy - 24.0, 42.0, 30.0, 24.0, (160, 205, 245), 1.0);
+               cv.poly(&[(cx - 42.0, cy + 2.0), (cx - 14.0, cy + 2.0), (cx - 40.0, cy + 30.0)], (160, 205, 245), 1.0);
+               cv.rrect(cx + 20.0, cy + 28.0, 38.0, 27.0, 22.0, (140, 220, 180), 1.0);
+               cv.poly(&[(cx + 42.0, cy + 50.0), (cx + 16.0, cy + 50.0), (cx + 44.0, cy + 72.0)], (140, 220, 180), 1.0);
+               sparkle(cv, cx + 44.0, cy - 42.0, 13.0, GOLD); }
         5 => { qr_code(cv, cx - 16.0, cy - 8.0, 42.0, INK, 777);
                coin(cv, cx + 38.0, cy + 32.0, 22.0); }
         6 => { glasses_3d(cv, cx, cy + 14.0, 48.0, t);
@@ -1222,7 +1224,7 @@ fn render_frame(d: &Data, tex: &mut Texter, pix: &mut Texter, bg: &[u8], frame: 
     code_window(&mut cv, tex, d, scene, t, slide, dy);
     icon_badge(&mut cv, tex, scene, t, slide, lt);
     // bold 3D-per-frame hero glasses rotating above the code window
-    glasses_3d(&mut cv, 585.0 + slide, 392.0, 150.0, t);
+    if scene < 11 { glasses_3d(&mut cv, 585.0 + slide, 392.0, 150.0, t); }
     if scene == 7 {
         // mid-video follow CTA banner (pulsing)
         let pulse = 1.0 + (t * 4.0).sin() * 0.03;
