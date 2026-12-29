@@ -109,29 +109,29 @@ box("skirt",(0,3.15,0.12),(12,0.08,0.24),WHITE)
 cyl("rug",(0,0.1,0.02),1.5,0.04,TEAL)
 cyl("rug2",(0,0.1,0.045),1.15,0.02,CREAM)
 
-def glasses(name, cx, cy, cz, sc, material, yaw=0.0):
+def glasses(name, cx, cy, cz, gsc, material, yaw=0.0):
     """Sepasang kacamata: dua frame torus + lensa + jembatan + gagang."""
     grp = bpy.data.objects.new(name, None)
     sc.collection.objects.link(grp)
     grp.location = (cx, cy, cz); grp.rotation_euler = (0, 0, yaw)
     parts = []
     for sx in (-1, 1):
-        bpy.ops.mesh.primitive_torus_add(location=(sx*0.11*sc, 0, 0),
-            major_radius=0.095*sc, minor_radius=0.016*sc,
+        bpy.ops.mesh.primitive_torus_add(location=(sx*0.11*gsc, 0, 0),
+            major_radius=0.095*gsc, minor_radius=0.016*gsc,
             major_segments=28, minor_segments=10)
         t = bpy.context.object; t.scale = (1.0, 1.0, 0.82)
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
         t.data.materials.append(material); parts.append(t)
-        bpy.ops.mesh.primitive_circle_add(location=(sx*0.11*sc, 0.004, 0),
-            radius=0.088*sc, vertices=28, fill_type='NGON')
+        bpy.ops.mesh.primitive_circle_add(location=(sx*0.11*gsc, 0.004, 0),
+            radius=0.088*gsc, vertices=28, fill_type='NGON')
         lens = bpy.context.object; lens.scale = (1.0, 1.0, 0.82)
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
         lens.data.materials.append(PANE); parts.append(lens)
         # gagang ke belakang
-        g = box(name+"_temple", (sx*0.205*sc, 0.13*sc, 0.02*sc),
-                (0.02*sc, 0.26*sc, 0.02*sc), material)
+        g = box(name+"_temple", (sx*0.205*gsc, 0.13*gsc, 0.02*gsc),
+                (0.02*gsc, 0.26*gsc, 0.02*gsc), material)
         parts.append(g)
-    b = box(name+"_bridge", (0, 0, 0.03*sc), (0.07*sc, 0.02*sc, 0.02*sc), material)
+    b = box(name+"_bridge", (0, 0, 0.03*gsc), (0.07*gsc, 0.02*gsc, 0.02*gsc), material)
     parts.append(b)
     for o in parts:
         o.parent = grp
