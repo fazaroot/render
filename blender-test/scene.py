@@ -32,6 +32,7 @@ elif ENGINE == "WORKBENCH":
     sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'
     sh.show_shadows = True; sh.show_cavity = True
     sh.studiolight_rotate_z = 0.6
+    sh.background_type = 'WORLD'
     sc.display.render_aa = 'FXAA'
 else:
     try:
@@ -60,12 +61,12 @@ def mat(name, rgb, rough=0.85, emit=0.0):
     return m
 
 CREAM=mat("cream",(0.98,0.96,0.90)); WALL=mat("wall",(0.96,0.92,0.82))
-CORAL=mat("coral",(0.93,0.36,0.41)); MINT=mat("mint",(0.45,0.85,0.70))
+CORAL=mat("coral",(1.0,0.32,0.38)); MINT=mat("mint",(0.30,0.95,0.72))
 SKY=mat("sky",(0.45,0.75,0.95)); GOLD=mat("gold",(0.98,0.80,0.35))
-INK=mat("ink",(0.16,0.15,0.22)); SKIN=mat("skin",(0.98,0.76,0.58))
+INK=mat("ink",(0.16,0.15,0.22)); SKIN=mat("skin",(1.0,0.80,0.60))
 HAIR=mat("hair",(0.20,0.13,0.09)); WHITE=mat("white",(1,1,1))
 WOOD=mat("wood",(0.72,0.52,0.34)); GREEN=mat("green",(0.25,0.65,0.38))
-PANE=mat("pane",(0.75,0.90,1.0),0.2,0.7); FLOOR=mat("floor",(0.88,0.76,0.60))
+PANE=mat("pane",(0.75,0.90,1.0),0.2,0.7); FLOOR=mat("floor",(0.95,0.82,0.62))
 
 def box(name, loc, scale, material, parent=None, rot=(0,0,0)):
     bpy.ops.mesh.primitive_cube_add(location=loc, rotation=rot)
@@ -107,8 +108,9 @@ def limb(name, loc, radius, length, material, parent):
 box("floor",(0,0.6,-0.05),(11,7,0.1),FLOOR)
 for i in range(-5,6):
     box(f"plank{i}",(i*1.0,0.6,0.005),(0.03,7,0.01),WOOD)
-box("backwall",(0,3.2,2.0),(11,0.2,4.2),WALL)
-box("leftwall",(-5.2,0.6,2.0),(0.2,7,4.2),mat("wall2",(0.92,0.88,0.78)))
+box("backwall",(0,3.2,3.0),(11,0.2,6.2),WALL)
+box("ceiling",(0,0.6,4.6),(11,7,0.15),CREAM)
+box("leftwall",(-5.2,0.6,3.0),(0.2,7,6.2),mat("wall2",(0.92,0.88,0.78)))
 box("skirt",(0,3.05,0.12),(11,0.08,0.24),WHITE)
 # window on back wall
 box("winframe",(-2.6,3.05,2.35),(2.2,0.12,1.9),WHITE)
@@ -170,7 +172,7 @@ armL=limb("armL",(-0.44,0,1.72),0.105,0.68,CORAL,root)
 armR=limb("armR",(0.44,0,1.72),0.105,0.68,CORAL,root)
 for arm in (armL,armR):
     sphere("hand",(0,0,-0.72),(0.11,0.11,0.12),SKIN,parent=arm)
-armL.rotation_euler.z=0.14; armR.rotation_euler.z=-0.14
+armL.rotation_euler.y=0.14; armR.rotation_euler.y=-0.14
 # head group
 head=bpy.data.objects.new("Head",None); sc.collection.objects.link(head)
 head.location=(0,0,2.02); head.parent=root
@@ -226,19 +228,19 @@ for f in range(1, FRAMES+1):
     bob=abs(math.sin(phase))*0.055*walking
     root.location=(x,0.15,bob)
     # face walking direction (+X => rot z -90deg?) model faces -Y; rotate to face +X
-    face_walk=math.radians(-68)     # mostly profile, slight toward camera
+    face_walk=math.radians(68)     # mostly profile, slight toward camera
     face_cam=math.radians(8)
     blend=0.0 if t<0.80 else min(1.0,(t-0.80)/0.10)
     blend=blend*blend*(3-2*blend)
     root.rotation_euler=(0,0,face_walk+(face_cam-face_walk)*blend)
     swing=math.sin(phase)*0.62*walking
     legL.rotation_euler=(swing,0,0); legR.rotation_euler=(-swing,0,0)
-    armL.rotation_euler=(-swing*0.75,0,0.14)
+    armL.rotation_euler=(-swing*0.75,0.14,0)
     if t<0.86:
-        armR.rotation_euler=(swing*0.75,0,-0.14)
+        armR.rotation_euler=(swing*0.75,-0.14,0)
     else:  # wave
         w=(t-0.86)/0.14
-        armR.rotation_euler=(0,0,-2.55+math.sin(w*math.pi*5)*0.45)
+        armR.rotation_euler=(0,-2.65+math.sin(w*math.pi*5)*0.45,0)
     head.rotation_euler=(math.sin(phase*2)*0.03*walking,0,math.sin(phase)*0.05*walking)
     if f%3==1 or f==FRAMES:
         key(root,f)
