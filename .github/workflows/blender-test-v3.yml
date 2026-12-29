@@ -32,7 +32,7 @@ jobs:
             blender -b --python scene_v3.py 2>&1 | tee render.log
           grep -E "IMPORTED|ACTIONS|PICKED|BBOX|HIDDEN" render.log || true
           ffmpeg -y -i BLENDER_TEST_V3_RAW.mp4 \
-            -vf "eq=saturation=1.25:brightness=0.02:contrast=1.04" \
+            -vf "eq=saturation=1.35:brightness=0.05:contrast=1.04" \
             -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium -an \
             BLENDER_TEST_V3_1080x1920.mp4
           mkdir -p check
