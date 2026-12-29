@@ -231,10 +231,32 @@ hscale = leg_len(arm, "J_Bip_C_Hips", "J_Bip_L_Foot") / leg_len(src, "pelvis", "
 print("HSCALE", hscale)
 
 def action_fcurves(act):
-    try:
-        return list(act.layers[0].strips[0].channelbag.fcurves)
-    except Exception:
-        return list(getattr(act, "fcurves", []))
+    out = []
+    print("ACT", act.name, "slots", [getattr(x, "name", str(x)) for x in getattr(act, "slots", [])])
+    for layer in getattr(act, "layers", []):
+        for strip in layer.strips:
+            print(" STRIP", type(strip).__name__, [a for a in dir(strip) if "channel" in a.lower() or "fcurve" in a.lower()])
+            bags = []
+            if hasattr(strip, "channelbags"):
+                try: bags = list(strip.channelbags)
+                except Exception as e: print("  channelbags err", e)
+            if hasattr(strip, "channelbag"):
+                try:
+                    cb = strip.channelbag
+                    print("  channelbag", cb, type(cb).__name__ if cb else None)
+                    if cb: bags.append(cb)
+                except Exception as e: print("  channelbag err", e)
+            for bag in bags:
+                print("  BAG", type(bag).__name__, [a for a in dir(bag) if not a.startswith("_")][:20])
+                try:
+                    fcs = list(bag.fcurves)
+                    print("   fcurves", len(fcs))
+                    out += fcs
+                except Exception as e:
+                    print("   bag fcurves err", e)
+    if not out:
+        out = list(getattr(act, "fcurves", []))
+    return out
 
 FCACHE = {}
 def sample(action_name, frame_float):
