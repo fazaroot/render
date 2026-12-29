@@ -45,12 +45,12 @@ CORAL=mat("coral",(1.0,0.16,0.20)); MINT=mat("mint",(0.05,0.92,0.60))
 TEAL=mat("teal",(0.02,0.72,0.72)); SKY=mat("sky",(0.18,0.68,1.0))
 GOLD=mat("gold",(1.0,0.78,0.16)); STRAW=mat("straw",(1.0,0.80,0.34))
 STRAWD=mat("strawd",(0.92,0.64,0.20)); INK=mat("ink",(0.10,0.10,0.20))
-SKIN=mat("skin",(1.0,0.76,0.55)); SKIND=mat("skind",(0.94,0.60,0.42))
+SKIN=mat("skin",(1.0,0.84,0.64)); SKIND=mat("skind",(0.94,0.60,0.42))
 HAIR=mat("hair",(0.05,0.04,0.05)); WHITE=mat("white",(1,1,1))
 WOOD=mat("wood",(0.80,0.55,0.32)); GREEN=mat("green",(0.12,0.78,0.34))
 PANE=mat("pane",(0.72,0.92,1.0)); FLOOR=mat("floor",(1.0,0.84,0.58))
 PINK=mat("pink",(1.0,0.55,0.55)); MOUTH=mat("mouth",(0.45,0.10,0.14))
-SCAR=mat("scar",(0.72,0.42,0.30))
+SCAR=mat("scar",(0.55,0.28,0.18))
 
 def parent(o, p):
     if p: o.parent = p
@@ -156,7 +156,7 @@ thighR, shinR = make_leg(1)
 
 # Torso: teal jacket over cream tee, gold belt (distinct from any official outfit)
 sphere("torso",(0,0,1.40),(0.45,0.32,0.52),TEAL,parent_obj=root)
-sphere("tee",(0,-0.19,1.40),(0.27,0.17,0.40),CREAM,parent_obj=root)
+sphere("tee",(0,-0.23,1.42),(0.24,0.14,0.34),CREAM,parent_obj=root)
 cyl("belt",(0,0,1.02),0.40,0.13,GOLD,parent_obj=root)
 sphere("bellylow",(0,0,1.08),(0.40,0.30,0.24),TEAL,parent_obj=root)
 cyl("neck",(0,0,1.90),0.135,0.26,SKIN,parent_obj=root)
@@ -165,7 +165,7 @@ cyl("collar",(0,0,1.82),0.22,0.12,CREAM,parent_obj=root)
 # Arms: shoulder ball -> upper arm (sleeve) -> elbow -> forearm (skin) -> hand+thumb
 def make_arm(side):
     x=0.43*side
-    sphere("shoulder",(x,0,1.72),(0.175,0.17,0.175),TEAL,parent_obj=root)
+    sphere("shoulder",(x,0,1.72),(0.155,0.15,0.155),TEAL,parent_obj=root)
     upper=limb("upperarm",(x,0,1.72),0.12,0.34,TEAL,root)
     fore=limb("forearm",(0,0,-0.34),0.098,0.32,SKIN,upper)
     sphere("hand",(0,0,-0.37),(0.115,0.105,0.135),SKIN,parent_obj=fore)
@@ -208,11 +208,11 @@ for side in (-1,1):
         rot=(0,0,math.radians(-10*side)))
     sphere("cheek",(0.26*side,-0.28,0.13),(0.075,0.03,0.055),PINK,parent_obj=head)
 sphere("nose",(0,-0.365,0.18),(0.05,0.045,0.055),SKIND,parent_obj=head)
-sphere("mouth",(0,-0.315,0.045),(0.175,0.05,0.115),MOUTH,parent_obj=head)
-sphere("teeth",(0,-0.35,0.115),(0.145,0.032,0.045),WHITE,parent_obj=head)
+sphere("mouth",(0,-0.31,0.04),(0.185,0.05,0.12),MOUTH,parent_obj=head)
+sphere("teeth",(0,-0.34,0.095),(0.13,0.028,0.035),WHITE,parent_obj=head)
 sphere("tongue",(0,-0.345,-0.005),(0.095,0.03,0.042),PINK,parent_obj=head)
 for ang in (38,-38):
-    box("scar",(0.215,-0.345,0.155),(0.095,0.016,0.02),SCAR,parent_obj=head,
+    box("scar",(0.22,-0.35,0.155),(0.11,0.018,0.024),SCAR,parent_obj=head,
         rot=(0,0,math.radians(ang)))
 
 # World bright
