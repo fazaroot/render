@@ -554,6 +554,8 @@ sc.collection.objects.link(sun)
 sun.rotation_euler = (math.radians(50), 0, math.radians(30))
 
 if PREVIEW:
+    try: sc.render.image_settings.media_type = 'IMAGE'
+    except Exception: pass
     sc.render.image_settings.file_format = 'PNG'
     base_dir = os.path.dirname(OUT)
     for pf in (40, 150, 320):
