@@ -32,7 +32,7 @@ sh.cavity_type = 'BOTH'
 sh.studiolight_rotate_z = 0.6
 sh.background_type = 'WORLD'
 if hasattr(sh, "studiolight_intensity"):
-    try: sh.studiolight_intensity = 1.4
+    try: sh.studiolight_intensity = 1.7
     except Exception: pass
 sc.display.render_aa = 'FXAA'
 world = bpy.data.worlds.new("W"); sc.world = world
@@ -128,7 +128,8 @@ assert arm, "no armature in model"
 HIDE = ("sword","shield","axe","bow","staff","wand","dagger","crossbow",
         "quiver","mug","spellbook","arrow","knife","weapon")
 for o in imported:
-    if o.type == 'MESH' and any(k in o.name.lower() for k in HIDE):
+    if o.type == 'MESH' and (any(k in o.name.lower() for k in HIDE)
+                             or not o.name.startswith("Rogue_")):
         o.hide_render = True; o.hide_viewport = True
         print("HIDDEN accessory:", o.name)
 
@@ -220,9 +221,9 @@ sc.collection.objects.link(target)
 target.location = (-0.4, 0.3, 1.0)
 con = cam.constraints.new('TRACK_TO')
 con.target = target; con.track_axis = 'TRACK_NEGATIVE_Z'; con.up_axis = 'UP_Y'
-cam.location = (0.9, -6.4, 2.3); cam.keyframe_insert("location", frame=1)
+cam.location = (0.7, -4.7, 1.9); cam.keyframe_insert("location", frame=1)
 target.keyframe_insert("location", frame=1)
-cam.location = (0.55, -5.4, 2.0); cam.keyframe_insert("location", frame=FRAMES)
+cam.location = (0.45, -4.0, 1.75); cam.keyframe_insert("location", frame=FRAMES)
 target.location = (0.1, 0.25, 1.05); target.keyframe_insert("location", frame=FRAMES)
 
 sun_data = bpy.data.lights.new("Sun", 'SUN'); sun_data.energy = 3
