@@ -230,31 +230,67 @@ def leg_len(armature, hips, foot):
 hscale = leg_len(arm, "J_Bip_C_Hips", "J_Bip_L_Foot") / leg_len(src, "pelvis", "foot_l")
 print("HSCALE", hscale)
 
+def action_fcurves(act):
+    try:
+        return list(act.layers[0].strips[0].channelbag.fcurves)
+    except Exception:
+        return list(getattr(act, "fcurves", []))
+
+FCACHE = {}
 def sample(action_name, frame_float):
     act = bpy.data.actions.get(action_name)
     assert act, f"missing action {action_name}"
-    src.animation_data.action = act
-    try:
-        if act.slots:
-            src.animation_data.action_slot = act.slots[0]
-    except Exception as e:
-        print("SLOT ERR", e)
+    if action_name not in FCACHE:
+        fc = {}
+        for f in action_fcurves(act):
+            fc[(f.data_path, f.array_index)] = f
+        FCACHE[action_name] = fc
+        print("FCURVES", action_name, len(fc), "range", tuple(act.frame_range))
+    fc = FCACHE[action_name]
     f0, f1 = act.frame_range
     dur = max(1.0, f1 - f0)
     ff = f0 + ((frame_float - 1) % dur)
-    sc.frame_set(int(math.floor(ff)), subframe=ff - math.floor(ff))
-    bpy.context.view_layer.update()
+    def basis_quat(bname):
+        vals = []
+        for i in range(4):
+            f = fc.get((f'pose.bones["{bname}"].rotation_quaternion', i))
+            vals.append(f.evaluate(ff) if f else (1.0 if i == 0 else 0.0))
+        q = Quaternion(vals)
+        return q.normalized() if q.magnitude > 1e-6 else Quaternion()
+    def basis_loc(bname):
+        vals = []
+        for i in range(3):
+            f = fc.get((f'pose.bones["{bname}"].location', i))
+            vals.append(f.evaluate(ff) if f else 0.0)
+        return Vector(vals)
+    # compose source pose orientations in armature space
+    pose_rot = {}
+    pose_pos = {}
+    def compose(bname):
+        if bname in pose_rot:
+            return pose_rot[bname], pose_pos[bname]
+        bone = src.data.bones[bname]
+        rest = bone.matrix_local
+        if bone.parent:
+            pr, pp = compose(bone.parent.name)
+            rel = bone.parent.matrix_local.inverted() @ rest
+            rot = pr @ rel.to_quaternion() @ basis_quat(bname)
+            pos = pp + pr @ (rel.translation + basis_loc(bname))
+        else:
+            rot = rest.to_quaternion() @ basis_quat(bname)
+            pos = rest.translation + basis_loc(bname)
+        pose_rot[bname], pose_pos[bname] = rot, pos
+        return rot, pos
     A = {}
     for sname, tname in MAP.items():
-        pb = src.pose.bones[sname]
-        delta = pb.matrix.to_quaternion() @ src_rest_rot[sname].inverted()
+        rot, _ = compose(sname)
+        delta = rot @ src_rest_rot[sname].inverted()
         A[tname] = Mq @ delta @ Mq.inverted()
-    if frame_float in (1, 20, 81):
-        print("SAMPLE", action_name, frame_float, "upperarm_l delta deg",
-              math.degrees((src.pose.bones["upperarm_l"].matrix.to_quaternion() @ src_rest_rot["upperarm_l"].inverted()).angle),
-              "thigh_l delta deg",
-              math.degrees((src.pose.bones["thigh_l"].matrix.to_quaternion() @ src_rest_rot["thigh_l"].inverted()).angle))
-    pelvis_pos = src.pose.bones["pelvis"].matrix.translation.copy()
+    if frame_float in (1, 20):
+        print("SAMPLE", action_name, frame_float,
+              "upperarm_l delta deg", math.degrees((compose("upperarm_l")[0] @ src_rest_rot["upperarm_l"].inverted()).angle),
+              "thigh_l delta deg", math.degrees((compose("thigh_l")[0] @ src_rest_rot["thigh_l"].inverted()).angle))
+    _, pelvis_pos = compose("pelvis")
     off = M @ ((pelvis_pos - src_rest_head["pelvis"]) * hscale)
     return A, off
 
