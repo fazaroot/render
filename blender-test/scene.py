@@ -32,7 +32,8 @@ else:
     except Exception:
         sc.render.engine = 'BLENDER_EEVEE'
     try:
-        sc.eevee.taa_render_samples = 16
+        sc.eevee.taa_render_samples = 4
+        sc.eevee.use_raytracing = False
         sc.eevee.use_shadow = True
     except Exception:
         pass
@@ -244,5 +245,13 @@ for f in range(1, FRAMES+1):
         target.keyframe_insert("location", frame=f)
 
 print("ENGINE", sc.render.engine, "OUT", OUT)
-bpy.ops.render.render(animation=True)
+if os.environ.get("STILL"):
+    sc.frame_set(int(os.environ["STILL"]))
+    sc.render.image_settings.media_type = 'IMAGE'
+    sc.render.image_settings.file_format = 'PNG'
+    sc.render.filepath = os.path.abspath("still.png")
+    bpy.ops.render.render(write_still=True)
+    print("STILL_DONE")
+else:
+    bpy.ops.render.render(animation=True)
 print("RENDER_DONE", OUT, os.path.getsize(OUT) if os.path.exists(OUT) else -1)
