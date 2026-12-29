@@ -155,21 +155,27 @@ for side, sx, bgc in (("L", -3.55, SKY), ("R", 3.55, PINKM)):
     glasses(f"poster_spec{side}", sx, 3.0, 2.62, 1.9, WHITE)
     box(f"poster_bar{side}", (sx, 3.02, 1.95), (0.85, 0.04, 0.13), WHITE)
     box(f"poster_bar2{side}", (sx, 3.02, 1.76), (0.62, 0.04, 0.09), CREAM)
-# meja display / etalase kaca kiri-kanan depan
-for side, sx in (("L", -1.7), ("R", 1.7)):
-    box(f"counter{side}", (sx, 0.9, 0.42), (2.2, 0.95, 0.84), WHITE)
-    box(f"counter_top{side}", (sx, 0.9, 0.88), (2.3, 1.05, 0.07), PANE)
-    box(f"counter_trim{side}", (sx, 0.44, 0.62), (2.2, 0.05, 0.16), CORAL if side == "L" else TEAL)
+# meja display / etalase kaca kiri-kanan depan.
+# FIX 2026-12-30 (user: karakter nembus meja): meja digeser keluar + ke
+# belakang. Sisi dalam meja sekarang x=+-0.75, sisi depan y=0.575, jadi
+# lorong tengah selebar 1.5 m bebas untuk jalur jalan karakter.
+COUNTERS = []  # (x_min, x_max, y_min, y_max) untuk cek tabrakan jalur
+for side, sx in (("L", -1.85), ("R", 1.85)):
+    box(f"counter{side}", (sx, 1.05, 0.42), (2.2, 0.95, 0.84), WHITE)
+    box(f"counter_top{side}", (sx, 1.05, 0.88), (2.3, 1.05, 0.07), PANE)
+    box(f"counter_trim{side}", (sx, 0.59, 0.62), (2.2, 0.05, 0.16), CORAL if side == "L" else TEAL)
+    COUNTERS.append((sx - 1.15, sx + 1.15, 1.05 - 0.525, 1.05 + 0.525))
     for i in range(3):
         gx = sx - 0.66 + i * 0.66
-        glasses(f"counter_spec{side}{i}", gx, 0.78, 1.06, 1.05,
+        glasses(f"counter_spec{side}{i}", gx, 0.93, 1.06, 1.05,
                 FRAME_COLS[(i * 3 + (1 if side == "L" else 5)) % 8])
-        cyl(f"counter_stand{side}{i}", (gx, 0.9, 0.97), 0.035, 0.12, GOLD)
-# kacamata AI hero di stand kanan karakter, berputar pelan (dianimasikan di bawah)
-cyl("hero_pole", (-0.63, 0.30, 0.55), 0.035, 1.1, GOLD)
-cyl("hero_base", (-0.63, 0.30, 0.04), 0.22, 0.08, TEAL)
-hero = glasses("hero_ai_glasses", -0.63, 0.30, 1.18, 1.25, BLACK)
-sphere("hero_cam", (-0.63 + 0.24, 0.23, 1.23), (0.045, 0.045, 0.045), CORAL)
+        cyl(f"counter_stand{side}{i}", (gx, 1.05, 0.97), 0.035, 0.12, GOLD)
+# kacamata AI hero di stand kiri karakter, di depan sudut meja, berputar pelan
+HERO_X, HERO_Y = -0.78, 0.02
+cyl("hero_pole", (HERO_X, HERO_Y, 0.55), 0.035, 1.1, GOLD)
+cyl("hero_base", (HERO_X, HERO_Y, 0.04), 0.22, 0.08, TEAL)
+hero = glasses("hero_ai_glasses", HERO_X, HERO_Y, 1.18, 1.25, BLACK)
+sphere("hero_cam", (HERO_X + 0.24, HERO_Y - 0.07, 1.23), (0.045, 0.045, 0.045), CORAL)
 # lampu gantung + tanaman sudut
 for sx in (-1.7, 1.7):
     cyl(f"pend_cord{sx}", (sx, 1.6, 3.6), 0.015, 1.0, BLACK)
@@ -492,36 +498,80 @@ for f in range(1, FRAMES + 1):
             block.value = fw.get(nm, 0.0)
             block.keyframe_insert("value", frame=f)
 
-# ---- Root motion: walk left->centre, turn to camera ----
+# ---- Root motion: jalan lewat LORONG TENGAH antar-meja, lalu hadap kamera ----
+# FIX 2026-12-30: jalur lama (-1.55,1.75)->(0.05,-0.15) memotong meja kiri.
+# Jalur baru melengkung halus di lorong tengah: x selalu di [-0.12, 0.14],
+# meja di |x|>=0.75, jadi badan/tangan/kaki tidak menyentuh meja/etalase.
 fw_world = (arm.matrix_world.to_3x3() @ t_fwd)
 fw_world.z = 0
 fw_world.normalize()
 def yaw_to(target):
     return math.atan2(target.y, target.x) - math.atan2(fw_world.y, fw_world.x)
-walk_dir = Vector((1.8, -1.9, 0)).normalized()
-yaw_walk = yaw_to(walk_dir)
 yaw_cam = yaw_to(Vector((0, -1, 0)))
-# shortest turn from walk yaw to cam yaw
-while yaw_cam - yaw_walk > math.pi: yaw_cam -= 2 * math.pi
-while yaw_cam - yaw_walk < -math.pi: yaw_cam += 2 * math.pi
-print("FW world", tuple(fw_world), "yaw_walk", math.degrees(yaw_walk), "yaw_cam", math.degrees(yaw_cam))
+print("FW world", tuple(fw_world), "yaw_cam", math.degrees(yaw_cam))
 z0 = root.location.z
+START = Vector((-0.12, 2.05, 0))
+END = Vector((0.08, -0.25, 0))
+def walk_pos(t):
+    # y linear (kecepatan konstan cocok gait), x melengkung lembut
+    x = START.x + (END.x - START.x) * t + 0.16 * math.sin(math.pi * t)
+    y = START.y + (END.y - START.y) * t
+    return Vector((x, y, 0))
+# cek tabrakan: titik jalur + radius badan 0.38 tidak boleh masuk AABB meja,
+# dan harus jauh dari stand hero
+for i in range(101):
+    p = walk_pos(i / 100.0)
+    for (x0, x1, y0, y1) in COUNTERS:
+        assert not (x0 - 0.38 < p.x < x1 + 0.38 and y0 - 0.38 < p.y < y1 + 0.38), \
+            f"jalur menembus meja di {tuple(p)}"
+    assert (p - Vector((HERO_X, HERO_Y, 0))).length > 0.55, f"jalur kena stand hero {tuple(p)}"
+print("PATH OK: lorong tengah bebas meja, x range",
+      min(walk_pos(i/100).x for i in range(101)),
+      max(walk_pos(i/100).x for i in range(101)))
 def key_root(frame, loc, yaw):
     root.location = loc
     root.rotation_euler = (0, 0, yaw)
     root.keyframe_insert("location", frame=frame)
     root.keyframe_insert("rotation_euler", frame=frame)
-key_root(1, (-1.55, 1.75, z0), yaw_walk)
-key_root(WALK_END, (0.05, -0.15, z0), yaw_walk)
-key_root(WALK_END + 25, (0.05, -0.15, z0), yaw_cam)
-key_root(FRAMES, (0.05, -0.15, z0), yaw_cam)
+prev_yaw = None
+for f in range(1, WALK_END + 1, 3):
+    t = (f - 1) / max(1, WALK_END - 1)
+    p = walk_pos(t)
+    tangent = walk_pos(min(1.0, t + 0.02)) - walk_pos(max(0.0, t - 0.02))
+    yaw = yaw_to(tangent.normalized())
+    if prev_yaw is not None:
+        while yaw - prev_yaw > math.pi: yaw -= 2 * math.pi
+        while yaw - prev_yaw < -math.pi: yaw += 2 * math.pi
+    prev_yaw = yaw
+    key_root(f, (p.x, p.y, z0), yaw)
+# kunci posisi akhir persis + putar hadap kamera
+yaw_end = prev_yaw
+while yaw_cam - yaw_end > math.pi: yaw_cam -= 2 * math.pi
+while yaw_cam - yaw_end < -math.pi: yaw_cam += 2 * math.pi
+key_root(WALK_END, (END.x, END.y, z0), yaw_end)
+key_root(WALK_END + 25, (END.x, END.y, z0), yaw_cam)
+key_root(FRAMES, (END.x, END.y, z0), yaw_cam)
+# interpolasi linear antar-key jalur: tidak ada overshoot bezier ke meja
+if root.animation_data and root.animation_data.action:
+    act = root.animation_data.action
+    fcs = []
+    for layer in getattr(act, "layers", []):
+        for strip in layer.strips:
+            for bag in getattr(strip, "channelbags", []):
+                fcs += list(bag.fcurves)
+    if not fcs:
+        fcs = list(getattr(act, "fcurves", []))
+    for fc in fcs:
+        for kp in fc.keyframe_points:
+            kp.interpolation = 'LINEAR'
+    print("ROOT FCURVES linear:", len(fcs))
 
 
 # hero AI glasses: putar pelan bolak-balik + naik-turun halus
 for f in range(1, FRAMES + 1, 15):
     tt = f / 30.0
     hero.rotation_euler = (0, 0, math.sin(tt * 0.9) * 0.45)
-    hero.location = (-0.63, 0.30, 1.18 + math.sin(tt * 1.7) * 0.035)
+    hero.location = (HERO_X, HERO_Y, 1.18 + math.sin(tt * 1.7) * 0.035)
     hero.keyframe_insert("rotation_euler", frame=f)
     hero.keyframe_insert("location", frame=f)
 
@@ -536,10 +586,10 @@ con.target = target; con.track_axis = 'TRACK_NEGATIVE_Z'; con.up_axis = 'UP_Y'
 def key_cam(frame, cloc, tloc):
     cam.location = cloc; cam.keyframe_insert("location", frame=frame)
     target.location = tloc; target.keyframe_insert("location", frame=frame)
-key_cam(1, (0.15, -3.5, 1.62), (-1.15, 1.1, 1.12))
-key_cam(WALK_END, (0.28, -2.18, 1.46), (0.05, -0.1, 1.18))
-key_cam(WALK_END + 120, (0.20, -2.05, 1.43), (0.05, -0.1, 1.18))
-key_cam(FRAMES, (0.30, -2.12, 1.45), (0.05, -0.1, 1.18))
+key_cam(1, (0.15, -3.6, 1.62), (-0.08, 1.35, 1.10))
+key_cam(WALK_END, (0.30, -2.28, 1.46), (0.08, -0.18, 1.18))
+key_cam(WALK_END + 120, (0.22, -2.15, 1.43), (0.08, -0.18, 1.18))
+key_cam(FRAMES, (0.32, -2.22, 1.45), (0.08, -0.18, 1.18))
 
 sun_data = bpy.data.lights.new("Sun", 'SUN'); sun_data.energy = 3
 sun = bpy.data.objects.new("Sun", sun_data)
@@ -551,7 +601,7 @@ if PREVIEW:
     except Exception: pass
     sc.render.image_settings.file_format = 'PNG'
     base_dir = os.path.dirname(OUT)
-    for pf in (40, 150, 320):
+    for pf in (15, 40, 65, 90, 150, 320):
         sc.frame_set(min(pf, FRAMES))
         sc.render.filepath = os.path.join(base_dir, f"preview_{pf}.png")
         bpy.ops.render.render(write_still=True)
