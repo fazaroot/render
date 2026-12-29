@@ -149,13 +149,13 @@ for side, sx in (("L", -1.95), ("R", 1.95)):
                     FRAME_COLS[(lvl * 4 + i + (0 if side == "L" else 3)) % 8])
             box(f"stand{side}{lvl}_{i}", (gx, 2.86, z + 0.07), (0.05, 0.05, 0.14), GOLD)
 # papan nama toko di atas, tengah
-box("sign_board", (0, 3.12, 2.52), (2.5, 0.14, 0.58), TEAL)
-box("sign_inner", (0, 3.04, 2.52), (2.34, 0.06, 0.44), CREAM)
-bpy.ops.object.text_add(location=(0, 2.98, 2.52), rotation=(math.radians(90), 0, 0))
+box("sign_board", (0, 3.12, 2.28), (2.1, 0.14, 0.5), TEAL)
+box("sign_inner", (0, 3.04, 2.28), (1.96, 0.06, 0.38), CREAM)
+bpy.ops.object.text_add(location=(0, 2.98, 2.28), rotation=(math.radians(90), 0, 0))
 sign = bpy.context.object; sign.name = "sign_text"
 sign.data.body = "TOKO KACAMATA"
 sign.data.align_x = 'CENTER'; sign.data.align_y = 'CENTER'
-sign.data.size = 0.27; sign.data.extrude = 0.012
+sign.data.size = 0.22; sign.data.extrude = 0.012
 sign.data.materials.append(CORAL)
 # poster kiri-kanan atas dengan ikon kacamata besar
 for side, sx, bgc in (("L", -3.55, SKY), ("R", 3.55, PINKM)):
@@ -175,10 +175,10 @@ for side, sx in (("L", -1.7), ("R", 1.7)):
                 FRAME_COLS[(i * 3 + (1 if side == "L" else 5)) % 8])
         cyl(f"counter_stand{side}{i}", (gx, 0.9, 0.97), 0.035, 0.12, GOLD)
 # kacamata AI hero di stand kanan karakter, berputar pelan (dianimasikan di bawah)
-cyl("hero_pole", (0.84, 0.38, 0.55), 0.035, 1.1, GOLD)
-cyl("hero_base", (0.84, 0.38, 0.04), 0.22, 0.08, TEAL)
-hero = glasses("hero_ai_glasses", 0.84, 0.38, 1.24, 1.5, BLACK)
-sphere("hero_cam", (0.84 + 0.29, 0.31, 1.29), (0.045, 0.045, 0.045), CORAL)
+cyl("hero_pole", (-0.74, 0.22, 0.55), 0.035, 1.1, GOLD)
+cyl("hero_base", (-0.74, 0.22, 0.04), 0.22, 0.08, TEAL)
+hero = glasses("hero_ai_glasses", -0.74, 0.22, 1.20, 1.5, BLACK)
+sphere("hero_cam", (-0.74 + 0.29, 0.15, 1.25), (0.045, 0.045, 0.045), CORAL)
 # lampu gantung + tanaman sudut
 for sx in (-1.7, 1.7):
     cyl(f"pend_cord{sx}", (sx, 1.6, 3.6), 0.015, 1.0, BLACK)
@@ -530,7 +530,7 @@ key_root(FRAMES, (0.05, -0.15, z0), yaw_cam)
 for f in range(1, FRAMES + 1, 15):
     tt = f / 30.0
     hero.rotation_euler = (0, 0, math.sin(tt * 0.9) * 0.45)
-    hero.location = (0.84, 0.38, 1.24 + math.sin(tt * 1.7) * 0.035)
+    hero.location = (-0.74, 0.22, 1.20 + math.sin(tt * 1.7) * 0.035)
     hero.keyframe_insert("rotation_euler", frame=f)
     hero.keyframe_insert("location", frame=f)
 
