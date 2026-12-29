@@ -1,0 +1,66 @@
+name: Blender test v5 render
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "blender-test-v5/**"
+      - ".github/workflows/blender-test-v5.yml"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender + xvfb + ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq blender xvfb ffmpeg libgl1-mesa-dri python3-numpy
+          blender --version | head -2
+      - name: Download CC0 anime character (VRoid HairSample_Male, no login)
+        working-directory: blender-test-v5
+        run: |
+          set -ex
+          curl -fL -o HairSample_Male.vrm "https://raw.githubusercontent.com/madjin/vrm-samples/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta/HairSample_Male.vrm"
+          cp HairSample_Male.vrm model.glb
+          ls -la HairSample_Male.vrm
+      - name: Download Quaternius UAL1 Standard CC0 (anonymous itch, no login)
+        working-directory: blender-test-v5
+        run: |
+          set -ex
+          URL=$(curl -s -X POST 'https://quaternius.itch.io/universal-animation-library/file/17958403?source=game_download&as_props=1' | python3 -c 'import json,sys; print(json.load(sys.stdin)["url"])')
+          curl -fL -o ual1.zip "$URL"
+          echo "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724  ual1.zip" | sha256sum -c -
+          unzip -o -q ual1.zip
+          cp "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb" anim.glb
+          cat "Universal Animation Library[Standard]/License.txt"
+          ls -la anim.glb
+      - name: Render Workbench + colour grade + check frames
+        working-directory: blender-test-v5
+        run: |
+          set -ex
+          export LIBGL_ALWAYS_SOFTWARE=1
+          time xvfb-run -a -s "-screen 0 1280x1024x24" \
+            env OUT=$PWD/BLENDER_TEST_V5_RAW.mp4 MODEL=$PWD/model.glb ANIM=$PWD/anim.glb \
+            blender -b --python scene_v5.py 2>&1 | tee render.log
+          grep -E "IMPORTED|BONES|BBOX|AXES|MAP|HSCALE|ACTIONS|FW|Error|Traceback" render.log || true
+          ffmpeg -y -i BLENDER_TEST_V5_RAW.mp4 \
+            -vf "eq=saturation=1.35:brightness=0.06:contrast=1.03:gamma=1.05,colorbalance=rs=0.10:gs=0.03:bs=-0.08:rm=0.06:bm=-0.05" \
+            -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium -an \
+            BLENDER_TEST_V5_1080x1920.mp4
+          mkdir -p check
+          for t in 0.5 2.5 4.5 6.5 7.7; do
+            ffmpeg -y -v error -ss $t -i BLENDER_TEST_V5_1080x1920.mp4 -frames:v 1 check/f_$t.png
+          done
+          ffmpeg -y -v error -i check/f_0.5.png -i check/f_2.5.png -i check/f_4.5.png -i check/f_6.5.png -i check/f_7.7.png \
+            -filter_complex "[0][1][2][3][4]hstack=inputs=5,scale=1800:-1" check/sheet.jpg
+          ls -la *.mp4 check/
+          ffprobe -v error -show_entries stream=width,height,r_frame_rate,codec_name -show_entries format=duration,size -of default=nw=1 BLENDER_TEST_V5_1080x1920.mp4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blender-test-v5
+          path: |
+            blender-test-v5/BLENDER_TEST_V5_1080x1920.mp4
+            blender-test-v5/check/
+            blender-test-v5/render.log
+          retention-days: 14
