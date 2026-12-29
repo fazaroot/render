@@ -1,0 +1,51 @@
+name: AI di HP render (Rust)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ai-di-hp/**"
+      - ".github/workflows/ai-di-hp.yml"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg + pixel font (Press Start 2P, SIL OFL 1.1)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          curl -sL -o ai-di-hp/fonts/PressStart2P-Regular.ttf \
+            https://github.com/google/fonts/raw/main/ofl/pressstart2p/PressStart2P-Regular.ttf
+          curl -sL -o ai-di-hp/fonts/PressStart2P-OFL.txt \
+            https://github.com/google/fonts/raw/main/ofl/pressstart2p/OFL.txt
+          ls -la ai-di-hp/fonts/
+          echo "FONT_PATH=$GITHUB_WORKSPACE/ai-di-hp/fonts/CourierPrime-Bold.ttf" >> "$GITHUB_ENV"
+          echo "PIXEL_FONT_PATH=$GITHUB_WORKSPACE/ai-di-hp/fonts/PressStart2P-Regular.ttf" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install python deps (TTS/alignment prep only)
+        run: pip install -q pillow numpy soundfile edge-tts faster-whisper
+      - name: Narration (Ardi normal stock voice) + alignment
+        working-directory: ai-di-hp
+        run: python audio/narrate_align.py
+      - name: Build Rust renderer
+        working-directory: ai-di-hp/rust
+        run: cargo build --release
+      - name: Render + encode (Rust pipes rawvideo to ffmpeg)
+        working-directory: ai-di-hp
+        run: |
+          set -o pipefail
+          RUST_BACKTRACE=1 ./rust/target/release/soft-render . 2>&1 | tee render.log
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 AI_DI_HP_1080x1920.mp4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-di-hp
+          path: |
+            ai-di-hp/AI_DI_HP_1080x1920.mp4
+            ai-di-hp/caption.txt
+            ai-di-hp/render.log
+            ai-di-hp/audio/timings.txt
+          retention-days: 14
