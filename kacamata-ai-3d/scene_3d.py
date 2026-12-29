@@ -117,15 +117,15 @@ def glasses(name, cx, cy, cz, gsc, material, yaw=0.0):
     parts = []
     for sx in (-1, 1):
         bpy.ops.mesh.primitive_torus_add(location=(sx*0.11*gsc, 0, 0),
+            rotation=(math.radians(90), 0, 0),
             major_radius=0.095*gsc, minor_radius=0.016*gsc,
             major_segments=28, minor_segments=10)
-        t = bpy.context.object; t.scale = (1.0, 1.0, 0.82)
-        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        t = bpy.context.object; t.scale = (1.0, 0.82, 1.0)
         t.data.materials.append(material); parts.append(t)
         bpy.ops.mesh.primitive_circle_add(location=(sx*0.11*gsc, 0.004, 0),
+            rotation=(math.radians(90), 0, 0),
             radius=0.088*gsc, vertices=28, fill_type='NGON')
-        lens = bpy.context.object; lens.scale = (1.0, 1.0, 0.82)
-        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        lens = bpy.context.object; lens.scale = (1.0, 0.82, 1.0)
         lens.data.materials.append(PANE); parts.append(lens)
         # gagang ke belakang
         g = box(name+"_temple", (sx*0.205*gsc, 0.13*gsc, 0.02*gsc),
@@ -139,33 +139,33 @@ def glasses(name, cx, cy, cz, gsc, material, yaw=0.0):
 
 FRAME_COLS = [CORAL, TEAL, GOLD, SKY, PINKM, BLACK, MINT, LAVM]
 # rak etalase kiri-kanan di dinding belakang, deretan kacamata warna-warni
-for side, sx in (("L", -2.35), ("R", 2.35)):
-    box(f"shelf_back{side}", (sx, 3.05, 1.62), (2.5, 0.14, 2.5), WHITE)
+for side, sx in (("L", -1.95), ("R", 1.95)):
+    box(f"shelf_back{side}", (sx, 3.05, 1.62), (2.1, 0.14, 2.5), WHITE)
     for lvl, z in enumerate((0.78, 1.38, 1.98, 2.58)):
-        box(f"shelf{side}{lvl}", (sx, 2.82, z), (2.4, 0.5, 0.07), WOOD)
+        box(f"shelf{side}{lvl}", (sx, 2.82, z), (2.0, 0.5, 0.07), WOOD)
         for i in range(4):
-            gx = sx - 0.84 + i * 0.56
+            gx = sx - 0.72 + i * 0.48
             glasses(f"spec{side}{lvl}_{i}", gx, 2.78, z + 0.17, 0.92,
                     FRAME_COLS[(lvl * 4 + i + (0 if side == "L" else 3)) % 8])
             box(f"stand{side}{lvl}_{i}", (gx, 2.86, z + 0.07), (0.05, 0.05, 0.14), GOLD)
 # papan nama toko di atas, tengah
-box("sign_board", (0, 3.12, 2.98), (3.4, 0.14, 0.72), TEAL)
-box("sign_inner", (0, 3.04, 2.98), (3.2, 0.06, 0.56), CREAM)
-bpy.ops.object.text_add(location=(0, 2.98, 2.98), rotation=(math.radians(90), 0, 0))
+box("sign_board", (0, 3.12, 2.52), (2.5, 0.14, 0.58), TEAL)
+box("sign_inner", (0, 3.04, 2.52), (2.34, 0.06, 0.44), CREAM)
+bpy.ops.object.text_add(location=(0, 2.98, 2.52), rotation=(math.radians(90), 0, 0))
 sign = bpy.context.object; sign.name = "sign_text"
 sign.data.body = "TOKO KACAMATA"
 sign.data.align_x = 'CENTER'; sign.data.align_y = 'CENTER'
-sign.data.size = 0.34; sign.data.extrude = 0.012
+sign.data.size = 0.27; sign.data.extrude = 0.012
 sign.data.materials.append(CORAL)
 # poster kiri-kanan atas dengan ikon kacamata besar
-for side, sx, bgc in (("L", -4.35, SKY), ("R", 4.35, PINKM)):
+for side, sx, bgc in (("L", -3.55, SKY), ("R", 3.55, PINKM)):
     box(f"poster_frame{side}", (sx, 3.14, 2.45), (1.35, 0.1, 1.7), WOOD)
     box(f"poster{side}", (sx, 3.07, 2.45), (1.18, 0.05, 1.53), bgc)
     glasses(f"poster_spec{side}", sx, 3.0, 2.62, 1.9, WHITE)
     box(f"poster_bar{side}", (sx, 3.02, 1.95), (0.85, 0.04, 0.13), WHITE)
     box(f"poster_bar2{side}", (sx, 3.02, 1.76), (0.62, 0.04, 0.09), CREAM)
 # meja display / etalase kaca kiri-kanan depan
-for side, sx in (("L", -2.5), ("R", 2.5)):
+for side, sx in (("L", -1.7), ("R", 1.7)):
     box(f"counter{side}", (sx, 0.9, 0.42), (2.2, 0.95, 0.84), WHITE)
     box(f"counter_top{side}", (sx, 0.9, 0.88), (2.3, 1.05, 0.07), PANE)
     box(f"counter_trim{side}", (sx, 0.44, 0.62), (2.2, 0.05, 0.16), CORAL if side == "L" else TEAL)
@@ -175,12 +175,12 @@ for side, sx in (("L", -2.5), ("R", 2.5)):
                 FRAME_COLS[(i * 3 + (1 if side == "L" else 5)) % 8])
         cyl(f"counter_stand{side}{i}", (gx, 0.9, 0.97), 0.035, 0.12, GOLD)
 # kacamata AI hero di stand kanan karakter, berputar pelan (dianimasikan di bawah)
-cyl("hero_pole", (1.18, 0.62, 0.55), 0.035, 1.1, GOLD)
-cyl("hero_base", (1.18, 0.62, 0.04), 0.22, 0.08, TEAL)
-hero = glasses("hero_ai_glasses", 1.18, 0.62, 1.28, 1.55, BLACK)
-sphere("hero_cam", (1.18 + 0.30, 0.55, 1.33), (0.045, 0.045, 0.045), CORAL)
+cyl("hero_pole", (0.84, 0.38, 0.55), 0.035, 1.1, GOLD)
+cyl("hero_base", (0.84, 0.38, 0.04), 0.22, 0.08, TEAL)
+hero = glasses("hero_ai_glasses", 0.84, 0.38, 1.24, 1.5, BLACK)
+sphere("hero_cam", (0.84 + 0.29, 0.31, 1.29), (0.045, 0.045, 0.045), CORAL)
 # lampu gantung + tanaman sudut
-for sx in (-2.6, 0, 2.6):
+for sx in (-1.7, 1.7):
     cyl(f"pend_cord{sx}", (sx, 1.6, 3.6), 0.015, 1.0, BLACK)
     bpy.ops.mesh.primitive_cone_add(location=(sx, 1.6, 3.02), radius1=0.34, radius2=0.15, depth=0.36, vertices=24)
     shade = bpy.context.object; shade.name = f"pend_shade{sx}"
@@ -530,7 +530,7 @@ key_root(FRAMES, (0.05, -0.15, z0), yaw_cam)
 for f in range(1, FRAMES + 1, 15):
     tt = f / 30.0
     hero.rotation_euler = (0, 0, math.sin(tt * 0.9) * 0.45)
-    hero.location = (1.18, 0.62, 1.28 + math.sin(tt * 1.7) * 0.035)
+    hero.location = (0.84, 0.38, 1.24 + math.sin(tt * 1.7) * 0.035)
     hero.keyframe_insert("rotation_euler", frame=f)
     hero.keyframe_insert("location", frame=f)
 
@@ -540,13 +540,15 @@ cam = bpy.data.objects.new("Cam", cam_data)
 sc.collection.objects.link(cam); sc.camera = cam
 target = bpy.data.objects.new("Target", None)
 sc.collection.objects.link(target)
-target.location = (-0.8, 1.0, 1.18)
 con = cam.constraints.new('TRACK_TO')
 con.target = target; con.track_axis = 'TRACK_NEGATIVE_Z'; con.up_axis = 'UP_Y'
-cam.location = (0.55, -3.3, 1.62); cam.keyframe_insert("location", frame=1)
-target.keyframe_insert("location", frame=1)
-cam.location = (0.30, -2.85, 1.52); cam.keyframe_insert("location", frame=FRAMES)
-target.location = (0.05, -0.1, 1.16); target.keyframe_insert("location", frame=FRAMES)
+def key_cam(frame, cloc, tloc):
+    cam.location = cloc; cam.keyframe_insert("location", frame=frame)
+    target.location = tloc; target.keyframe_insert("location", frame=frame)
+key_cam(1, (0.15, -3.5, 1.62), (-1.15, 1.1, 1.12))
+key_cam(WALK_END, (0.28, -2.18, 1.46), (0.05, -0.1, 1.18))
+key_cam(WALK_END + 120, (0.20, -2.05, 1.43), (0.05, -0.1, 1.18))
+key_cam(FRAMES, (0.30, -2.12, 1.45), (0.05, -0.1, 1.18))
 
 sun_data = bpy.data.lights.new("Sun", 'SUN'); sun_data.energy = 3
 sun = bpy.data.objects.new("Sun", sun_data)
