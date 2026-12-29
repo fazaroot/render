@@ -234,6 +234,11 @@ def sample(action_name, frame_float):
     act = bpy.data.actions.get(action_name)
     assert act, f"missing action {action_name}"
     src.animation_data.action = act
+    try:
+        if act.slots:
+            src.animation_data.action_slot = act.slots[0]
+    except Exception as e:
+        print("SLOT ERR", e)
     f0, f1 = act.frame_range
     dur = max(1.0, f1 - f0)
     ff = f0 + ((frame_float - 1) % dur)
@@ -244,6 +249,11 @@ def sample(action_name, frame_float):
         pb = src.pose.bones[sname]
         delta = pb.matrix.to_quaternion() @ src_rest_rot[sname].inverted()
         A[tname] = Mq @ delta @ Mq.inverted()
+    if frame_float in (1, 20, 81):
+        print("SAMPLE", action_name, frame_float, "upperarm_l delta deg",
+              math.degrees((src.pose.bones["upperarm_l"].matrix.to_quaternion() @ src_rest_rot["upperarm_l"].inverted()).angle),
+              "thigh_l delta deg",
+              math.degrees((src.pose.bones["thigh_l"].matrix.to_quaternion() @ src_rest_rot["thigh_l"].inverted()).angle))
     pelvis_pos = src.pose.bones["pelvis"].matrix.translation.copy()
     off = M @ ((pelvis_pos - src_rest_head["pelvis"]) * hscale)
     return A, off
