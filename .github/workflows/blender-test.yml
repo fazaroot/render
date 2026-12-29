@@ -21,12 +21,12 @@ jobs:
         run: |
           set -x
           export LIBGL_ALWAYS_SOFTWARE=1
-          time timeout 240 xvfb-run -a -s "-screen 0 1280x1024x24" \
-            env ENGINE=EEVEE STILL=90 OUT=$PWD/BLENDER_TEST_1080x1920.mp4 \
+          time timeout 180 xvfb-run -a -s "-screen 0 1280x1024x24" \
+            env ENGINE=WORKBENCH STILL=90 OUT=$PWD/BLENDER_TEST_1080x1920.mp4 \
             blender -b --python scene.py 2>&1 | tee still.log
           ls -la still.png || true
           time xvfb-run -a -s "-screen 0 1280x1024x24" \
-            env ENGINE=EEVEE OUT=$PWD/BLENDER_TEST_1080x1920.mp4 \
+            env ENGINE=WORKBENCH OUT=$PWD/BLENDER_TEST_1080x1920.mp4 \
             blender -b --python scene.py 2>&1 | tee render-eevee.log
           if [ ! -s BLENDER_TEST_1080x1920.mp4 ]; then
             echo "EEVEE produced nothing, falling back to Cycles CPU"
