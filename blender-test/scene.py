@@ -11,6 +11,10 @@ sc.frame_start, sc.frame_end = 1, FRAMES
 sc.render.fps = 30
 sc.render.resolution_x, sc.render.resolution_y = 1080, 1920
 sc.render.resolution_percentage = 100
+try:
+    sc.render.image_settings.media_type = 'VIDEO'
+except Exception:
+    pass
 sc.render.image_settings.file_format = 'FFMPEG'
 sc.render.ffmpeg.format = 'MPEG4'
 sc.render.ffmpeg.codec = 'H264'
