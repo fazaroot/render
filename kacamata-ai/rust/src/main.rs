@@ -793,7 +793,7 @@ fn scene_code(scene: usize) -> Vec<Vec<Seg>> {
         ],
         4 => vec![
             vec![("// menerjemahkan bahasa", TOK_CMT)],
-            vec![("bahasa_asing", TOK_VAR), (" = ", CODE_TXT), ("\"langsung diterjemahkan\"", TOK_STR), (";", CODE_TXT)],
+            vec![("bahasa_asing", TOK_VAR), (" = ", CODE_TXT), ("\"langsung\"", TOK_STR), (";", CODE_TXT)],
             vec![("saat_bicara", TOK_OK), (" = ", CODE_TXT), ("\"bisa\"", TOK_STR), (";", CODE_TXT)],
         ],
         5 => vec![
