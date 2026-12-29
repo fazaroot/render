@@ -26,6 +26,13 @@ if ENGINE == "CYCLES":
     sc.cycles.samples = 12
     sc.cycles.use_denoising = True
     sc.cycles.device = 'CPU'
+elif ENGINE == "WORKBENCH":
+    sc.render.engine = 'BLENDER_WORKBENCH'
+    sh = sc.display.shading
+    sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'
+    sh.show_shadows = True; sh.show_cavity = True
+    sh.studiolight_rotate_z = 0.6
+    sc.display.render_aa = 'FXAA'
 else:
     try:
         sc.render.engine = 'BLENDER_EEVEE_NEXT'
@@ -43,6 +50,7 @@ def mat(name, rgb, rough=0.85, emit=0.0):
     bs = m.node_tree.nodes["Principled BSDF"]
     bs.inputs["Base Color"].default_value = (*rgb, 1)
     bs.inputs["Roughness"].default_value = rough
+    m.diffuse_color = (*rgb, 1)
     if emit:
         try:
             bs.inputs["Emission Color"].default_value = (*rgb, 1)
