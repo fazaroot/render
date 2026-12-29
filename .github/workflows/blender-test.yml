@@ -21,6 +21,10 @@ jobs:
         run: |
           set -x
           export LIBGL_ALWAYS_SOFTWARE=1
+          time timeout 240 xvfb-run -a -s "-screen 0 1280x1024x24" \
+            env ENGINE=EEVEE STILL=90 OUT=$PWD/BLENDER_TEST_1080x1920.mp4 \
+            blender -b --python scene.py 2>&1 | tee still.log
+          ls -la still.png || true
           time xvfb-run -a -s "-screen 0 1280x1024x24" \
             env ENGINE=EEVEE OUT=$PWD/BLENDER_TEST_1080x1920.mp4 \
             blender -b --python scene.py 2>&1 | tee render-eevee.log
@@ -37,6 +41,8 @@ jobs:
           name: blender-test
           path: |
             blender-test/BLENDER_TEST_1080x1920.mp4
+            blender-test/still.png
+            blender-test/still.log
             blender-test/render-eevee.log
             blender-test/render-cycles.log
           retention-days: 14
