@@ -1124,10 +1124,17 @@ fn glasses_3d(cv: &mut Canvas, cx: f32, cy: f32, s: f32, t: f32) {
 
 fn waveform(cv: &mut Canvas, cx: f32, cy: f32, t: f32, c: Col, active: bool) {
     for i in 0..9 {
-        let x = cx - 96.0 + i as f32 * 24.0;
+        let x = cx - 72.0 + i as f32 * 18.0;
         let h = if active { 18.0 + ((t * 6.0 + i as f32 * 1.3).sin().abs()) * 52.0 }
                 else { 10.0 };
         cv.rrect(x, cy, 8.0, h, 8.0, c, 0.95);
+    }
+}
+fn waveform_small(cv: &mut Canvas, cx: f32, cy: f32, t: f32, c: Col, active: bool) {
+    for i in 0..5 {
+        let x = cx - 36.0 + i as f32 * 18.0;
+        let h = if active { 12.0 + ((t * 6.0 + i as f32 * 1.3).sin().abs()) * 30.0 } else { 8.0 };
+        cv.rrect(x, cy, 7.0, h, 7.0, c, 0.95);
     }
 }
 fn hero_phone(cv: &mut Canvas, scene: usize, cx: f32, cy: f32, t: f32) {
@@ -1135,6 +1142,7 @@ fn hero_phone(cv: &mut Canvas, scene: usize, cx: f32, cy: f32, t: f32) {
     let shake = if scene == 0 { (t * 26.0).sin() * 5.0 } else { (t * 1.9).sin() * 4.0 };
     let cx = cx + shake;
     let cy = cy + (t * 1.9).sin() * 6.0;
+    cv.tr = Some((0.72, cx, cy, cx, cy));
     cv.ellipse(cx, cy + 128.0, 120.0, 16.0, (150,140,125), 0.30);
     // ringing arcs
     if scene == 0 || scene == 4 {
@@ -1191,6 +1199,7 @@ fn hero_phone(cv: &mut Canvas, scene: usize, cx: f32, cy: f32, t: f32) {
         _ => { bell(cv, cx, cy - 26.0, 52.0, GOLD, t);
                heart(cv, cx, cy + 72.0, 34.0, CORAL); }
     }
+    cv.tr = None;
 }
 
 // soft lively icon badge overlapping the window's top-right corner
@@ -1217,17 +1226,17 @@ fn icon_badge(cv: &mut Canvas, tex: &mut Texter, scene: usize, t: f32, slide: f3
                for i in 0..3 { cv.circle(cx - 28.0 + i as f32 * 28.0, cy + 36.0, 8.0, INK, 0.85); } }
         1 => { warn_tri(cv, cx - 14.0, cy - 6.0, 40.0);
                if (t * 1.4) % 1.0 < 0.6 { cv.circle(cx + 40.0, cy - 38.0, 12.0, CORAL, 1.0); } }
-        2 => { waveform(cv, cx, cy, t, CORAL, true); }
+        2 => { waveform_small(cv, cx, cy, t, CORAL, true); }
         3 => { cv.rrect(cx - 12.0, cy - 10.0, 38.0, 38.0, 14.0, DARK, 1.0);
                cv.rrect(cx - 12.0, cy - 10.0, 21.0, 21.0, 8.0, SKY, 1.0);
-               waveform(cv, cx + 6.0, cy + 42.0, t, (90,140,190), true); }
+               waveform_small(cv, cx, cy + 42.0, t, (90,140,190), true); }
         4 => { face(cv, cx - 16.0, cy - 12.0, 38.0, (255,214,178), true);
                heart(cv, cx + 38.0, cy + 32.0, 22.0, CORAL); }
         5 => { coin(cv, cx - 22.0, cy - 8.0, 32.0);
                warn_tri(cv, cx + 34.0, cy + 28.0, 26.0); }
         6 => { bell(cv, cx - 16.0, cy - 8.0, 38.0, GOLD, t);
                heart(cv, cx + 38.0, cy + 30.0, 24.0, CORAL); }
-        7 => { waveform(cv, cx, cy + 6.0, t, (170,175,190), false);
+        7 => { waveform_small(cv, cx, cy + 6.0, t, (170,175,190), false);
                cv.capsule(cx - 52.0, cy + 38.0, cx + 52.0, cy - 26.0, 8.0, CORAL, 0.95); }
         8 => { handset(cv, cx, cy - 16.0, 42.0, (110,200,155), false);
                for i in 0..3 { cv.circle(cx - 28.0 + i as f32 * 28.0, cy + 38.0, 8.0, (110,200,155), 0.9); } }
@@ -1303,8 +1312,8 @@ fn render_frame(d: &Data, tex: &mut Texter, pix: &mut Texter, bg: &[u8], frame: 
     code_window(&mut cv, tex, d, scene, t, slide, dy);
     icon_badge(&mut cv, tex, scene, t, slide, lt);
     // bold 3D-per-frame hero glasses rotating above the code window
-    if scene < 11 { hero_phone(&mut cv, scene, 585.0 + slide, 392.0, t); }
-    if scene == 7 {
+    if scene < 11 { hero_phone(&mut cv, scene, 585.0 + slide, 402.0, t); }
+    if scene == 6 {
         // mid-video follow CTA banner (pulsing)
         let pulse = 1.0 + (t * 4.0).sin() * 0.03;
         cv.shadow_rrect(540.0, 1372.0, 330.0 * pulse, 58.0, 58.0);
